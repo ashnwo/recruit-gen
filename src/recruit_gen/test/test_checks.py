@@ -138,3 +138,29 @@ def test_rejects_file_lists_who_and_why(basketball, tmp_path):
     assert len(rows) == len(result.rejects)
     assert {"attempt", "rank", "position", "reasons"} <= set(rows[0])
     assert all(row["reasons"] for row in rows)
+
+
+# ---- the safety stop and bad luck (fixed Dec 11) ----------------------------------
+def test_small_classes_get_room_for_bad_luck(basketball):
+    """3 failures out of 20 can be luck; it takes 6 to stop a 20-player class."""
+    from recruit_gen.checks import allowed_failures
+    allowed = {n: allowed_failures(n, basketball) for n in (5, 20, 37, 100, 1000)}
+    assert allowed[20] == 5 and allowed[37] == 7 and allowed[100] == 10
+    assert allowed[1000] == 50                         # big classes: still the 5% rule
+    assert list(allowed.values()) == sorted(allowed.values())
+
+
+@pytest.mark.parametrize("count, seed, top", [(20, 204, False), (37, 3211103, True)])
+def test_unlucky_small_classes_finish(basketball, count, seed, top):
+    """Seeds Hypothesis found: 4 of 20 and 3 of 37 players failed by chance (light, short
+    power forwards). Those players get rebuilt and the class finishes."""
+    result = build_class(count, seed=seed, config=basketball, top=top)
+    assert len(result.recruits) == count
+    assert len({x["rank"] for x in result.rejects}) >= 3
+
+
+def test_a_broken_setting_still_stops_a_small_class(basketball):
+    body = {**basketball.checks.body, "PF": basketball.checks.body["PF"].model_copy(update={"weight": (250, 290)}),
+            "SF": basketball.checks.body["SF"].model_copy(update={"weight": (250, 290)})}
+    with pytest.raises(ClassCheckError, match="a class this size allows 5"):
+        build_class(20, seed=6, config=tightened(basketball, body=body))

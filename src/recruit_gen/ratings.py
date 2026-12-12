@@ -2,6 +2,9 @@
 
   skill rating = level middle + level spread x talent + group bonus + archetype mod + noise
   body rating  = position base + athletic x A + height x H + weight x W + talent x T + noise
+  links        = a linked rating also picks up part of its source's random part
+                 (Perimeter Defense follows Lateral Quickness)
+  role         = archetype role > archetype group role > position override > position group role
   OVR          = weighted average: core skills count most, low skills not at all
   potential    = center + per_sd x TRUE talent (+ noise), never below OVR
 
@@ -40,6 +43,15 @@ def talent_index(true_z: float, config: SportConfig) -> float:
     return float(norm.isf(min(max(share, 1e-4), 0.999)))
 
 
+def role_of(attr: str, pos: PositionConfig, arch, config: SportConfig) -> str:
+    """How much a skill rating matters for this player (core / major / minor / low / none).
+    The archetype wins over the position, and a single rating wins over its group."""
+    group = config.attributes.group_of[attr]
+    roles = arch.roles if arch else {}
+    return roles.get(attr) or roles.get(group) or pos.overrides.get(attr) \
+        or pos.roles.get(group, config.ratings.default_role)
+
+
 def mean_gap(config: SportConfig) -> float:
     """Average development gap. Added back so a typical ranked recruit's CURRENT talent is 0."""
     tr = config.development.trajectories.values()
@@ -57,35 +69,39 @@ def rate(r: dict, rng, config: SportConfig) -> None:
     true_t = talent_index(r["true_z"], config)
     current = true_t - r["gap"] + mean_gap(config)
     a = rc.athletic_from_talent
-    athletic = a * true_t + math.sqrt(1 - a * a) * rng.normal() + shift.get("athletic", 0.0)
+    expected_athletic = a * true_t + shift.get("athletic", 0.0)
+    athletic = expected_athletic + math.sqrt(1 - a * a) * rng.normal()
     mean_h, sd_h, mean_w, sd_w = frame(pos)
     hz, wz = (r["height"] - mean_h) / sd_h, (r["weight"] - mean_w) / sd_w
 
     group_of = attrs.group_of
     group_bonus = {g: rng.normal(0, rc.group_spread) for g in attrs.groups}
-    out = {}
+    raw, luck = {}, {}          # luck = the random part: how far he landed from what was expected
     for attr in attrs.order:
         if attr in attrs.body:
             load = attrs.body[attr]
+            noise = rng.normal(0, rc.attr_noise)
+            luck[attr] = load.athletic * (athletic - expected_athletic) + noise
             v = (pos.body.get(attr, 50) + load.athletic * athletic + load.height * hz
-                 + load.weight * wz + load.talent * current + rng.normal(0, rc.attr_noise))
+                 + load.weight * wz + load.talent * current + noise)
         elif attr in attrs.fixed:
             mu, sd = attrs.fixed[attr]
             v = rng.normal(mu, sd)
         else:
-            group = group_of[attr]
-            role = pos.overrides.get(attr, pos.roles.get(group, rc.default_role))
-            middle, spread = rc.levels[role]
-            v = middle + spread * current + group_bonus[group] + rng.normal(0, rc.attr_noise)
-        v += mods.get(attr, 0.0)
-        out[attr] = int(round(min(max(v, rc.min), rc.max)))
+            middle, spread = rc.levels[role_of(attr, pos, arch, config)]
+            luck[attr] = group_bonus[group_of[attr]] + rng.normal(0, rc.attr_noise)
+            v = middle + spread * current + luck[attr]
+        raw[attr] = v + mods.get(attr, 0.0)
+    for target, (source, weight) in attrs.links.items():
+        raw[target] += weight * luck[source]
+    out = {attr: int(round(min(max(v, rc.min), rc.max))) for attr, v in raw.items()}
     r["ratings"] = out
 
     # OVR: skills weighted by their role at this position, plus the position's key body ratings.
     num = den = 0.0
     for attr, v in out.items():
         if attr in group_of:
-            w = rc.ovr_weights.get(pos.overrides.get(attr, pos.roles.get(group_of[attr], rc.default_role)), 0.0)
+            w = rc.ovr_weights.get(role_of(attr, pos, arch, config), 0.0)
         else:
             w = pos.ovr_body.get(attr, 0.0)
         num += w * v

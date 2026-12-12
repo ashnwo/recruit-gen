@@ -119,9 +119,9 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 - **Basketball - where he plays now:** team, level, class year and age. Most play at real NCAA schools (top prospects land at bigger programs more often). The rest play pro: overseas clubs (most international prospects stay home), NBL Next Stars, Overtime Elite, G League. Top prospects are mostly freshmen (one-and-done); late bloomers stay in school longer.
 - **Basketball - high school stars:** how he was rated as a recruit. Early bloomers were rated higher back then, late bloomers lower, so some stars "rose" and some "slid". International prospects have none (`-`).
 - **Name:** from real birth records (boys born 2005-2010) and Census surnames, checked to fit his background. Heritage families get matching first names (Okafor, Diallo, Jean-Baptiste, Patel, Khan...). International players get names from their country.
-- **Position, archetype, second position**
-- **Body:** height and weight that fit the position (no undersized linemen), wingspan (basketball), 40-yard dash (football)
-- **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling)
+- **Position, archetype, second position.** Basketball lotteries lean toward guards and wings (about 1.5-2 centers per 14 picks).
+- **Body:** height and weight that fit the position (no undersized linemen), wingspan (basketball, about 6% longer than height, like real NBA players), 40-yard dash (football)
+- **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling). Ratings hang together: shooting ratings rise and fall as a group, speed and lateral quickness come from the same athleticism, and perimeter defense follows lateral quickness. The archetype label matches the ratings: a Stretch Big can shoot, a Point Forward can pass.
 - **Development:** Early Bloomer / Steady Climber / Late Bloomer / Raw Project, and dev trait (football)
 - **Background:** hometown, state rank, ethnicity, high school (top recruits often go to national prep schools)
 - **The hidden truth:** `true_rank` and `verdict`. Scouts aren't perfect: some players are steals, some are busts. Early bloomers tend to be overrated and late bloomers underrated, and international players are harder to scout.
@@ -129,9 +129,11 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 ## The checks that run every time
 
 1. **Clean-up check.** Every player must pass the rules (sane values, believable size for
-   his position, no duplicate names). A player who fails is listed in `<file>_rejects.csv`
+   his position, no duplicate names, and his archetype's key ratings can't sit far below
+   his OVR). A player who fails is listed in `<file>_rejects.csv`
    with the reason and replaced by a new player at the same rank. If more than 5% fail,
-   the run stops and names the problem, because that means a setting is off.
+   the run stops and names the problem, because that means a setting is off. Small classes
+   get extra room for bad luck (a 20-player class stops at 6 failures, not 2).
 2. **Class check.** Compares the class's ethnicity, positions, stars (basketball: projected
    round) and international share to what your settings promise. A `!` means a difference bigger than chance explains.
 
@@ -153,7 +155,7 @@ Everything realistic about the players lives in settings files, not in the code:
 
 | File | What's in it |
 |---|---|
-| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes), talent and star bands, where players come from, prep schools, development, ratings, archetypes, size limits, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
+| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts and role changes), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
 | `configs/football.yaml` | Same format for football, plus `ages` (no draft or teams: they're recruits) |
 | `configs/shared/places.yaml` | States, countries, hometowns, ethnicity nudges by state, high school name patterns |
 | `configs/shared/names/names.yaml` | Name rules, creative-name styling, nicknames, suffixes, heritage lists, international name pools, famous names to avoid |

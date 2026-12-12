@@ -378,6 +378,10 @@ class BodyLoad(BaseModel):
 class AttributesConfig(BaseModel):
     order: list[str] = Field(min_length=1)
     groups: dict[str, list[str]] = Field(min_length=1)
+    # target rating -> [source rating, weight]. The target picks up `weight` x the source's
+    # random part (how far the source landed above or below what was expected for him).
+    # Example: Perimeter Defense follows Lateral Quickness, so slow players rarely defend well.
+    links: dict[str, tuple[str, Annotated[float, Field(ge=0, le=1)]]] = {}
     body: dict[str, BodyLoad] = {}
     fixed: dict[str, tuple[float, Annotated[float, Field(ge=0)]]] = {}
 
@@ -399,6 +403,9 @@ class AttributesConfig(BaseModel):
 
 class ArchetypeConfig(BaseModel):
     mods: dict[str, float] = {}
+    # Role changes for players of this style, by skill group or single rating. They win over
+    # the position's roles: a Stretch Big's shooting matters like a forward's, not a center's.
+    roles: dict[str, Role] = {}
     shift: dict[Literal["height", "weight", "athletic", "wingspan"], float] = {}
 
 
@@ -414,9 +421,14 @@ class BodyBounds(BaseModel):
 class ChecksConfig(BaseModel):
     max_reject_share: Share
     always_allow: int = Field(default=2, ge=0)
+    normal_reject_share: Share = 0.015   # fail rate when settings are fine (luck allowance for small classes)
     max_rebuilds: int = Field(ge=0)
     body: dict[str, BodyBounds] = {}
     wingspan_vs_height: Optional[Range] = None
+    # archetype -> ratings that define the style. Each must be at least his OVR minus
+    # signature_margin, so the label matches the player (no Stretch Big who can't shoot).
+    signature: dict[str, list[str]] = {}
+    signature_margin: float = Field(default=5.0, ge=0)
 
 
 # ---- draft prospects (Piece 11) ---------------------------------------------------
@@ -551,6 +563,19 @@ class SportConfig(BaseModel):
                 problems += [f"{pos} body '{x}'" for x in list(p.body) + list(p.ovr_body) if x not in body]
             for name, arch in self.archetypes.items():
                 problems += [f"archetype {name} mod '{x}'" for x in arch.mods if x not in a.order]
+                problems += [f"archetype {name} role '{x}'" for x in arch.roles
+                             if x not in a.groups and x not in skills]
+            fixed = set(a.fixed)
+            for target, (source, _) in a.links.items():
+                problems += [f"links '{x}'" for x in (target, source) if x not in a.order]
+            sources = {src for src, _ in a.links.values()}
+            problems += [f"links '{x}' can't both follow and lead" for x in a.links if x in sources]
+            problems += [f"links '{x}' is a fixed rating" for x in list(a.links) + list(sources) if x in fixed]
+            if self.checks is not None:
+                for name, need in self.checks.signature.items():
+                    if name not in self.archetypes:
+                        problems.append(f"checks signature archetype '{name}'")
+                    problems += [f"checks signature {name} rating '{x}'" for x in need if x not in a.order]
         if problems:
             raise ValueError("unknown names: " + "; ".join(problems))
         return self

@@ -16,6 +16,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from pydantic import ValidationError
+from scipy.stats import binom
 
 from recruit_gen.models import Recruit, SportConfig
 from recruit_gen.names import plain
@@ -61,6 +62,15 @@ def realism_problems(r: dict, config: SportConfig) -> list[str]:
         lo, hi = c.wingspan_vs_height
         if not lo <= diff <= hi:
             out.append(f"wingspan {diff:+g} in vs height outside {lo:+g} to {hi:+g}")
+    # The label has to match the player: a style's key ratings can't sit far below his OVR.
+    # (A locked archetype stays locked when he's rebuilt; only his ratings get re-rolled.)
+    need = c.signature.get(r.get("archetype") or "", [])
+    if need and r.get("ovr") is not None:
+        floor = r["ovr"] - c.signature_margin
+        for attr in need:
+            value = r.get("ratings", {}).get(attr)
+            if value is not None and value < floor:
+                out.append(f"{r['archetype']} {attr} {value} below OVR {r['ovr']} - {c.signature_margin:g}")
     return out
 
 
@@ -81,6 +91,8 @@ def problem_kind(reason: str) -> str:
         return "wingspan" if words[0] == "wingspan" else " ".join(words[:2])
     if reason.startswith("duplicate"):
         return " ".join(words[:2])
+    if " below OVR " in reason:                 # 'Stretch Big Three-Point Shot 52 below OVR 64 - 5'
+        return reason.split(" below OVR ")[0].rsplit(" ", 1)[0]
     return reason.split(":")[0]
 
 
@@ -89,6 +101,27 @@ def reject_row(r: dict, reasons: list[str], attempt: int) -> dict:
     keep = ("rank", "stars", "projection", "position", "archetype", "first_name", "last_name", "height", "weight",
             "wingspan", "ovr", "potential", "hometown", "team")
     return {"attempt": attempt, **{k: r.get(k, "") for k in keep}, "reasons": "; ".join(reasons)}
+
+
+# The safety stop should almost never fire on bad luck: at most a 1-in-a-million chance
+# for a class whose settings are fine.
+FALSE_ALARM = 1e-6
+
+
+def allowed_failures(class_size: int, config: SportConfig) -> float:
+    """How many players can fail before the run stops.
+
+    The biggest of three numbers:
+      - max_reject_share of the class (5%): plenty of room in a big class
+      - always_allow (2)
+      - what luck alone can produce at the normal fail rate (normal_reject_share): in a
+        small class, 3 failures out of 20 can just be bad luck, so it takes more to stop
+    A broken setting fails far more players than any of these (usually 10-50%)."""
+    c = config.checks
+    if c is None:
+        return float(class_size)
+    by_luck = float(binom.isf(FALSE_ALARM, class_size, c.normal_reject_share))
+    return max(c.max_reject_share * class_size, c.always_allow, by_luck)
 
 
 def validate_dedup(recruits: list[dict], config: SportConfig, rebuild) -> ClassResult:
@@ -118,15 +151,14 @@ def validate_dedup(recruits: list[dict], config: SportConfig, rebuild) -> ClassR
 
     # Big picture first: lots of failures means a setting is off.
     failed_ranks = {x["rank"] for x in rejects}
-    limit = c.max_reject_share if c else 1.0
-    allowed = max(limit * len(recruits), c.always_allow if c else 0)
+    allowed = allowed_failures(len(recruits), config)
     if len(failed_ranks) > allowed:
         top = Counter(problem_kind(reason) for x in rejects
                       for reason in x["reasons"].split("; ")).most_common(3)
         summary = ", ".join(f"{why} ({n})" for why, n in top)
         raise ClassCheckError(
             f"{len(failed_ranks)} of {len(recruits)} players failed the clean-up check "
-            f"(limit {limit:.0%}). Most common problems: {summary}. "
+            f"(a class this size allows {int(allowed)}). Most common problems: {summary}. "
             f"A setting in your sport config is probably off.")
     if stuck:
         rank, reasons = stuck[0]

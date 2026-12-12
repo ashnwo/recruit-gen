@@ -106,7 +106,9 @@ def fits_rank(position: str, r: dict, rng, config: SportConfig) -> bool:
     """Elite tilt: some positions rarely rank near the top (kickers are almost never
     5-stars). Near the top, a tilted position is accepted only part of the time."""
     tilt = config.positions[position].elite_tilt
-    return tilt >= 0 or rng.random() < math.exp(tilt * max(scout_index(r, config), 0.0))
+    if tilt >= 0 or r.get("rank") is None:       # no rank = not near the top of anything
+        return True
+    return rng.random() < math.exp(tilt * max(scout_index(r, config), 0.0))
 
 
 def positions(recruits: list[dict], rng, config: SportConfig) -> list[dict]:

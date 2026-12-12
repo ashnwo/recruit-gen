@@ -367,9 +367,12 @@ archetypes:
     mods: {KPW: 8, KAC: -3}
 
 # Clean-up check: believable size by position (real-world extremes for recruits).
+# normal_reject_share: how often a player fails when settings are fine; small classes
+# get extra room for bad luck (see basketball.yaml for the full explanation).
 checks:
   max_reject_share: 0.05
   always_allow: 2
+  normal_reject_share: 0.015
   max_rebuilds: 5
   body:
     QB:   {height: [68, 80], weight: [160, 250]}

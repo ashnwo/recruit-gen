@@ -12,9 +12,13 @@ sport: basketball
 #   ethnicity - mix for US-born players at this position (each state then nudges
 #             it; international players use their country's mix from shared/places.yaml)
 #   secondary - chance of each second position ("" = none)
-#   wingspan  - [average inches longer than height, spread]
+#   wingspan  - [average inches longer than height, spread]. NBA wingspans run about 6%
+#               longer than height (~4.5 in for a guard, ~5 in for a center; Rim Protectors
+#               and Glass Cleaners add a bit more through their archetype)
 #   roles     - how important each skill group is at this position: core / major / minor / low
 #   overrides - single ratings that differ from their group's role
+#   elite_tilt - below 0 = less common near the top of the board. Real lotteries lean
+#               toward guards and wings: about 1.5-2 centers per 14 picks
 #   body      - starting point for body ratings for an average ranked recruit here
 #   ovr_body  - how much body ratings count toward OVR here
 #   archetypes - play styles at this position and how common each is
@@ -25,7 +29,7 @@ positions:
     weight: {ref_height: 74.0, at_ref: 180, lbs_per_inch: 5, sd: 10}
     ethnicity: {Black: 0.82, White: 0.145, Hispanic: 0.02, Asian: 0.01, Polynesian: 0.005}
     secondary: {SG: 0.55, "": 0.45}
-    wingspan: [3.2, 2.0]
+    wingspan: [4.3, 2.0]
     roles: {playmaking: "core", shooting: "major", inside: "minor", defense: "minor", rebounding: "low"}
     overrides: {"Perimeter Defense": "major", Steal: "major", "Pass Perception": "major", "Driving Layup": "major", Hands: "major", "Interior Defense": "low", Block: "low", "Post Control": "low", "Post Hook": "low", "Post Fade": "low", "Standing Dunk": "low"}
     body: {Speed: 80, Agility: 80, Strength: 45, Vertical: 72, "Lateral Quickness": 72, Stamina: 84}
@@ -37,7 +41,7 @@ positions:
     weight: {ref_height: 76.5, at_ref: 192, lbs_per_inch: 5, sd: 11}
     ethnicity: {Black: 0.8, White: 0.17, Hispanic: 0.02, Asian: 0.008, Polynesian: 0.002}
     secondary: {SF: 0.4, PG: 0.25, "": 0.35}
-    wingspan: [3.5, 2.0]
+    wingspan: [4.5, 2.0]
     roles: {shooting: "core", playmaking: "major", inside: "minor", defense: "minor", rebounding: "low"}
     overrides: {"Pass Vision": "minor", "Pass IQ": "minor", "Driving Layup": "major", "Driving Dunk": "major", "Perimeter Defense": "major", Steal: "major", "Interior Defense": "low", Block: "low", "Post Control": "low", "Post Hook": "low", "Post Fade": "low"}
     body: {Speed: 77, Agility: 76, Strength: 50, Vertical: 73, "Lateral Quickness": 70, Stamina: 84}
@@ -49,7 +53,7 @@ positions:
     weight: {ref_height: 79.0, at_ref: 205, lbs_per_inch: 6, sd: 12}
     ethnicity: {Black: 0.8, White: 0.17, Hispanic: 0.02, Asian: 0.005, Polynesian: 0.005}
     secondary: {PF: 0.35, SG: 0.3, "": 0.35}
-    wingspan: [3.8, 2.0]
+    wingspan: [4.7, 2.0]
     roles: {shooting: "major", inside: "major", playmaking: "minor", defense: "major", rebounding: "minor"}
     overrides: {"Ball Handle": "major", "Post Hook": "minor", "Post Fade": "minor", "Interior Defense": "minor", Block: "minor"}
     body: {Speed: 72, Agility: 70, Strength: 58, Vertical: 71, "Lateral Quickness": 66, Stamina: 84}
@@ -61,14 +65,15 @@ positions:
     weight: {ref_height: 80.5, at_ref: 220, lbs_per_inch: 6, sd: 14}
     ethnicity: {Black: 0.75, White: 0.22, Hispanic: 0.02, Asian: 0.005, Polynesian: 0.005}
     secondary: {C: 0.4, SF: 0.3, "": 0.3}
-    wingspan: [4.0, 2.1]
+    wingspan: [4.5, 2.1]
     roles: {inside: "core", rebounding: "major", defense: "major", shooting: "minor", playmaking: "low"}
-    overrides: {"Driving Layup": "major", "Mid-Range Shot": "major", Hands: "major", "Perimeter Defense": "minor", Steal: "minor", "Ball Handle": "minor"}
+    overrides: {"Driving Layup": "major", "Mid-Range Shot": "major", Hands: "major", "Perimeter Defense": "minor", Steal: "minor", "Ball Handle": "minor", "Free Throw": "major"}
     body: {Speed: 65, Agility: 62, Strength: 68, Vertical: 69, "Lateral Quickness": 58, Stamina: 82}
     ovr_body: {Strength: 1, Vertical: 0.8, Speed: 0.4}
     archetypes: {"Stretch Four": 0.26, "Glass Cleaner": 0.2, "Athletic Finisher": 0.24, "Post Scorer": 0.16, "Point Forward": 0.14}
   C:
     share: 0.16
+    elite_tilt: -0.1
     # Centers rarely run short (those become PFs) but a few are giants,
     # so the curve leans tall: middle ~6'11", rare 7'3"+.
     height: {distribution: skewnormal, loc: 81.5, scale: 2.4, a: 3}
@@ -77,7 +82,7 @@ positions:
     secondary: {PF: 0.45, "": 0.55}
     wingspan: [4.5, 2.3]
     roles: {inside: "core", rebounding: "core", defense: "major", shooting: "low", playmaking: "low"}
-    overrides: {"Driving Layup": "minor", "Interior Defense": "core", Block: "core", "Perimeter Defense": "low", Steal: "low", "Free Throw": "minor", Hands: "major"}
+    overrides: {"Driving Layup": "minor", "Interior Defense": "core", Block: "core", "Perimeter Defense": "low", Steal: "low", "Free Throw": "major", Hands: "major"}
     body: {Speed: 58, Agility: 52, Strength: 74, Vertical: 63, "Lateral Quickness": 48, Stamina: 80}
     ovr_body: {Strength: 1.2, Vertical: 0.6}
     archetypes: {"Rim Protector": 0.3, "Post Scorer": 0.18, "Stretch Big": 0.18, "Glass Cleaner": 0.2, "Athletic Finisher": 0.14}
@@ -169,6 +174,8 @@ ratings:
 #           position base + athletic x A + height x H + weight x W + talent x T
 #           (height/weight are how far above average for his position)
 #   fixed:  same for everyone: [average, spread]
+#   links:  target: [source, weight] - the target also picks up weight x the source's luck
+#           (how far the source landed above or below what was expected for him)
 attributes:
   order: ["Close Shot", "Driving Layup", "Driving Dunk", "Standing Dunk", "Post Control", "Post Hook", "Post Fade", "Draw Foul", "Hands", "Mid-Range Shot", "Three-Point Shot", "Free Throw", "Shot IQ", "Offensive Consistency", "Pass Accuracy", "Ball Handle", "Speed With Ball", "Pass IQ", "Pass Vision", "Interior Defense", "Perimeter Defense", "Steal", "Block", "Lateral Quickness", "Help Defense IQ", "Pass Perception", "Defensive Consistency", "Offensive Rebound", "Defensive Rebound", "Speed", "Agility", "Strength", "Vertical", "Stamina", "Hustle", "Overall Durability"]
   groups:
@@ -184,12 +191,17 @@ attributes:
     Vertical: {athletic: 5, weight: -1, talent: 1.6}
     "Lateral Quickness": {athletic: 3.5, height: -1, weight: -1, talent: 2}
     Stamina: {athletic: 1.2, talent: 1}
+  links:
+    "Perimeter Defense": ["Lateral Quickness", 0.5]   # slow feet rarely make a good perimeter defender
   fixed:
     Hustle: [72, 9]
     "Overall Durability": [86, 6]
 
 # Archetypes (play styles).
 #   mods  - rating changes for that style
+#   roles - role changes that win over the position's (by skill group or single rating).
+#           A Stretch Big's shooting matters like a forward's, so his shooting starts
+#           from a forward's level instead of a center's
 #   shift - body changes: height/weight/athletic in spreads (sd), wingspan in inches
 archetypes:
   "Floor General":
@@ -197,34 +209,45 @@ archetypes:
     shift: {athletic: -0.2}
   "Shot Creator":
     mods: {"Ball Handle": 5, "Mid-Range Shot": 7, "Three-Point Shot": 3, "Shot IQ": 4, "Offensive Consistency": 3, "Pass Vision": -2}
+    roles: {"Mid-Range Shot": "core"}
   "Slashing Playmaker":
     mods: {"Driving Layup": 6, "Driving Dunk": 6, "Speed With Ball": 4, "Draw Foul": 5, "Three-Point Shot": -4}
+    roles: {"Driving Layup": "core"}
     shift: {athletic: 0.5}
   "3-and-D Guard":
     mods: {"Three-Point Shot": 6, "Perimeter Defense": 7, Steal: 4, "Lateral Quickness": 4, "Ball Handle": -3, "Pass Vision": -4}
+    roles: {"Three-Point Shot": "core", "Perimeter Defense": "core"}
   "Two-Way Point":
     mods: {"Perimeter Defense": 5, Steal: 4, "Pass Accuracy": 2, "Mid-Range Shot": 2, "Defensive Consistency": 3}
+    roles: {"Perimeter Defense": "core"}
   "Sharpshooter":
     mods: {"Three-Point Shot": 9, "Mid-Range Shot": 5, "Free Throw": 6, "Offensive Consistency": 4, "Shot IQ": 3, "Driving Dunk": -5, Strength: -3}
     shift: {athletic: -0.3}
   "Slasher":
     mods: {"Driving Layup": 7, "Driving Dunk": 8, "Draw Foul": 5, "Speed With Ball": 3, "Three-Point Shot": -5}
+    roles: {"Driving Layup": "core"}
     shift: {athletic: 0.6}
   "3-and-D Wing":
     mods: {"Three-Point Shot": 6, "Perimeter Defense": 7, Steal: 3, "Lateral Quickness": 4, "Ball Handle": -3}
+    roles: {"Three-Point Shot": "core", "Perimeter Defense": "core"}
   "Two-Way Scorer":
     mods: {"Mid-Range Shot": 4, "Three-Point Shot": 3, "Perimeter Defense": 4, "Driving Layup": 3}
+    roles: {"Perimeter Defense": "core"}
   "Two-Way Wing":
     mods: {"Perimeter Defense": 5, "Interior Defense": 3, "Mid-Range Shot": 3, "Three-Point Shot": 2, "Defensive Consistency": 3}
+    roles: {"Perimeter Defense": "core"}
     shift: {height: 0.2}
   "Point Forward":
-    mods: {"Pass Accuracy": 7, "Pass Vision": 7, "Pass IQ": 6, "Ball Handle": 6, "Speed With Ball": 3}
+    mods: {"Pass Accuracy": 3, "Pass Vision": 4, "Pass IQ": 3, "Ball Handle": 4, "Speed With Ball": 3}
+    roles: {playmaking: "major", "Pass Accuracy": "core"}
     shift: {height: 0.3}
   "Stretch Wing":
     mods: {"Three-Point Shot": 7, "Mid-Range Shot": 4, "Free Throw": 3, "Interior Defense": -3}
+    roles: {shooting: "core"}
     shift: {height: 0.4, weight: -0.3}
   "Stretch Four":
     mods: {"Three-Point Shot": 10, "Mid-Range Shot": 6, "Free Throw": 5, "Post Control": -4, "Offensive Rebound": -4}
+    roles: {shooting: "major"}
     shift: {weight: -0.4}
   "Glass Cleaner":
     mods: {"Offensive Rebound": 9, "Defensive Rebound": 9, "Standing Dunk": 4, Hustle: 8, "Three-Point Shot": -6, "Ball Handle": -4}
@@ -240,6 +263,7 @@ archetypes:
     shift: {height: 0.5, wingspan: 1.5}
   "Stretch Big":
     mods: {"Three-Point Shot": 10, "Mid-Range Shot": 6, "Free Throw": 5, "Post Control": -3, "Offensive Rebound": -3}
+    roles: {shooting: "major"}
     shift: {weight: -0.3}
 
 # Clean-up check (last stage). Every player must pass the Recruit contract AND these
@@ -249,12 +273,20 @@ archetypes:
 #                      setting is off, and quietly replacing players would hide it
 #   always_allow     - this many replacements are always fine (so one odd player in a
 #                      class of 10 doesn't count as 10%)
+#   normal_reject_share - how often a player fails when the settings are fine (~1%).
+#                      Small classes get extra room for bad luck: 3 failures out of 20
+#                      can happen by chance, so a 20-player class stops at 6, a
+#                      100-player class at 11; big classes still stop past 5%
 #   max_rebuilds     - tries to build a passing player for one rank before stopping
 #   body             - believable [min, max] height (inches) and weight (lbs) by position
 #   wingspan_vs_height - believable wingspan minus height, in inches
+#   signature    - the ratings that define each archetype. Each must be at least his OVR
+#                  minus signature_margin, so the label matches the player
+#                  (no "Stretch Big" who can't shoot)
 checks:
   max_reject_share: 0.05
   always_allow: 2
+  normal_reject_share: 0.015
   max_rebuilds: 5
   body:
     PG: {height: [67, 80], weight: [145, 235]}
@@ -263,6 +295,26 @@ checks:
     PF: {height: [75, 86], weight: [180, 290]}
     C:  {height: [77, 90], weight: [195, 330]}
   wingspan_vs_height: [-2, 11]
+  signature_margin: 5
+  signature:
+    "Floor General": ["Pass Accuracy"]
+    "Shot Creator": ["Mid-Range Shot"]
+    "Slashing Playmaker": ["Driving Layup"]
+    "3-and-D Guard": ["Three-Point Shot", "Perimeter Defense"]
+    "Two-Way Point": ["Perimeter Defense"]
+    "Sharpshooter": ["Three-Point Shot"]
+    "Slasher": ["Driving Layup"]
+    "3-and-D Wing": ["Three-Point Shot", "Perimeter Defense"]
+    "Two-Way Scorer": ["Perimeter Defense"]
+    "Two-Way Wing": ["Perimeter Defense"]
+    "Point Forward": ["Pass Accuracy"]
+    "Stretch Wing": ["Three-Point Shot"]
+    "Stretch Four": ["Three-Point Shot"]
+    "Glass Cleaner": ["Defensive Rebound"]
+    "Athletic Finisher": ["Driving Dunk"]
+    "Post Scorer": ["Post Control"]
+    "Rim Protector": ["Block"]
+    "Stretch Big": ["Three-Point Shot"]
 
 # Position groups you can type instead of exact positions (e.g. --position guard).
 position_groups:
