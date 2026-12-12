@@ -199,6 +199,7 @@ attributes:
 
 # Archetypes (play styles).
 #   mods  - rating changes for that style
+#   tendencies - nudges to 2K tendencies, in rating points added to the score (see tendencies:)
 #   roles - role changes that win over the position's (by skill group or single rating).
 #           A Stretch Big's shooting matters like a forward's, so his shooting starts
 #           from a forward's level instead of a center's
@@ -206,30 +207,37 @@ attributes:
 archetypes:
   "Floor General":
     mods: {"Pass Accuracy": 6, "Pass IQ": 7, "Pass Vision": 7, "Ball Handle": 3, "Shot IQ": 3, "Three-Point Shot": -2, "Driving Dunk": -3}
+    tendencies: {"Shot": -5, "Drive": 3}
     shift: {athletic: -0.2}
   "Shot Creator":
     mods: {"Ball Handle": 5, "Mid-Range Shot": 7, "Three-Point Shot": 3, "Shot IQ": 4, "Offensive Consistency": 3, "Pass Vision": -2}
     roles: {"Mid-Range Shot": "core"}
+    tendencies: {"StepBack Jumper Three": 6, "Drive Pull Up Mid-Range": 6, "Drive Pull Up Three": 4}
   "Slashing Playmaker":
     mods: {"Driving Layup": 6, "Driving Dunk": 6, "Speed With Ball": 4, "Draw Foul": 5, "Three-Point Shot": -4}
     roles: {"Driving Layup": "core"}
+    tendencies: {"Drive": 8, "Spot Up Drive": 6, "Drive Pull Up Three": -6}
     shift: {athletic: 0.5}
   "3-and-D Guard":
     mods: {"Three-Point Shot": 6, "Perimeter Defense": 7, Steal: 4, "Lateral Quickness": 4, "Ball Handle": -3, "Pass Vision": -4}
     roles: {"Three-Point Shot": "core", "Perimeter Defense": "core"}
+    tendencies: {"Spot Up Shot Three": 6, "Drive Pull Up Three": -6, "StepBack Jumper Three": -8}
   "Two-Way Point":
     mods: {"Perimeter Defense": 5, Steal: 4, "Pass Accuracy": 2, "Mid-Range Shot": 2, "Defensive Consistency": 3}
     roles: {"Perimeter Defense": "core"}
   "Sharpshooter":
     mods: {"Three-Point Shot": 9, "Mid-Range Shot": 5, "Free Throw": 6, "Offensive Consistency": 4, "Shot IQ": 3, "Driving Dunk": -5, Strength: -3}
+    tendencies: {"Off Screen Shot Three": 8, "Spot Up Shot Three": 5}
     shift: {athletic: -0.3}
   "Slasher":
     mods: {"Driving Layup": 7, "Driving Dunk": 8, "Draw Foul": 5, "Speed With Ball": 3, "Three-Point Shot": -5}
     roles: {"Driving Layup": "core"}
+    tendencies: {"Drive": 8, "Spot Up Drive": 6, "Attack Strong On Drive": 6}
     shift: {athletic: 0.6}
   "3-and-D Wing":
     mods: {"Three-Point Shot": 6, "Perimeter Defense": 7, Steal: 3, "Lateral Quickness": 4, "Ball Handle": -3}
     roles: {"Three-Point Shot": "core", "Perimeter Defense": "core"}
+    tendencies: {"Spot Up Shot Three": 6, "Drive Pull Up Three": -6, "StepBack Jumper Three": -8}
   "Two-Way Scorer":
     mods: {"Mid-Range Shot": 4, "Three-Point Shot": 3, "Perimeter Defense": 4, "Driving Layup": 3}
     roles: {"Perimeter Defense": "core"}
@@ -240,31 +248,80 @@ archetypes:
   "Point Forward":
     mods: {"Pass Accuracy": 3, "Pass Vision": 4, "Pass IQ": 3, "Ball Handle": 4, "Speed With Ball": 3}
     roles: {playmaking: "major", "Pass Accuracy": "core"}
+    tendencies: {"Drive": 4}
     shift: {height: 0.3}
   "Stretch Wing":
     mods: {"Three-Point Shot": 7, "Mid-Range Shot": 4, "Free Throw": 3, "Interior Defense": -3}
     roles: {shooting: "core"}
+    tendencies: {"Spot Up Shot Three": 5}
     shift: {height: 0.4, weight: -0.3}
   "Stretch Four":
     mods: {"Three-Point Shot": 10, "Mid-Range Shot": 6, "Free Throw": 5, "Post Control": -4, "Offensive Rebound": -4}
     roles: {shooting: "major"}
+    tendencies: {"Roll Vs. Pop": -12, "Spot Up Shot Three": 5, "Post Up": -6}
     shift: {weight: -0.4}
   "Glass Cleaner":
     mods: {"Offensive Rebound": 9, "Defensive Rebound": 9, "Standing Dunk": 4, Hustle: 8, "Three-Point Shot": -6, "Ball Handle": -4}
+    tendencies: {"Crash": 8, "Putback": 6, "Roll Vs. Pop": 8}
     shift: {weight: 0.5, wingspan: 1}
   "Athletic Finisher":
     mods: {"Driving Dunk": 8, "Standing Dunk": 7, Vertical: 6, Block: 4, "Three-Point Shot": -6}
+    tendencies: {"Roll Vs. Pop": 12, "Driving Dunk": 5, "Transition Spot Up Vs. Cut To Basket": -10}
     shift: {athletic: 0.8, weight: -0.2}
   "Post Scorer":
     mods: {"Post Control": 9, "Post Hook": 9, "Post Fade": 7, "Close Shot": 5, Hands: 4, "Three-Point Shot": -5}
+    tendencies: {"Post Up": 8, "Shoot From Post": 6, "Post Back Down": 6}
     shift: {weight: 0.6, athletic: -0.4}
   "Rim Protector":
     mods: {Block: 10, "Interior Defense": 9, "Help Defense IQ": 6, "Defensive Rebound": 4, "Three-Point Shot": -6, "Ball Handle": -4}
+    tendencies: {"Roll Vs. Pop": 12}
     shift: {height: 0.5, wingspan: 1.5}
   "Stretch Big":
     mods: {"Three-Point Shot": 10, "Mid-Range Shot": 6, "Free Throw": 5, "Post Control": -3, "Offensive Rebound": -3}
     roles: {shooting: "major"}
+    tendencies: {"Roll Vs. Pop": -15, "Spot Up Shot Three": 5, "Post Up": -6}
     shift: {weight: -0.3}
+
+# 2K tendencies: how often a player TRIES each shot or move (0-100). Ratings say how good
+# he is; tendencies say what he looks for. Without these, 2K gives every new player
+# generic tendencies, so a 45 three-point shooter fires away from deep.
+#   score    = offset + sum(weight x rating) + archetype nudge + noise   (rating points)
+#   tendency = min at or below zero_at, rising in a straight line to max at full_at
+# Listed in the order of 2K's tendency screen as best known; reorder or delete rows freely
+# (the CSV follows this list). "X Vs. Y" tendencies: high = X (Roll Vs. Pop 90 = rolls).
+#   noise  - random wobble in the score, in rating points
+#   prefix - CSV column prefix (Driving Layup is both a rating and a tendency)
+tendencies:
+  noise: 3
+  prefix: "T: "
+  rules:
+    "Shot":                    {from: {"Shot IQ": 0.5, "Offensive Consistency": 0.5}, zero_at: 40, full_at: 80, min: 30, max: 90}
+    "Shot Close":              {from: {"Close Shot": 1}, zero_at: 45, full_at: 85, min: 5, max: 80}
+    "Shot Under Basket":       {from: {"Close Shot": 0.5, "Standing Dunk": 0.5}, zero_at: 40, full_at: 80, min: 10, max: 90}
+    "Shot Mid-Range":          {from: {"Mid-Range Shot": 1}, zero_at: 45, full_at: 85, min: 5, max: 75}
+    "Spot Up Shot Mid-Range":  {from: {"Mid-Range Shot": 1}, zero_at: 50, full_at: 85, max: 65}
+    "Shot Three":              {from: {"Three-Point Shot": 1}, zero_at: 50, full_at: 85, max: 95}
+    "Spot Up Shot Three":      {from: {"Three-Point Shot": 1}, zero_at: 52, full_at: 85, max: 90}
+    "Off Screen Shot Three":   {from: {"Three-Point Shot": 0.7, "Speed": 0.3}, zero_at: 60, full_at: 88, max: 80}
+    "Contested Jumper Three":  {from: {"Three-Point Shot": 0.6, "Shot IQ": 0.4}, zero_at: 62, full_at: 90, max: 55}
+    "StepBack Jumper Three":   {from: {"Three-Point Shot": 0.5, "Ball Handle": 0.5}, zero_at: 62, full_at: 88, max: 60}
+    "Drive Pull Up Three":     {from: {"Three-Point Shot": 0.6, "Ball Handle": 0.4}, zero_at: 55, full_at: 88, max: 80}
+    "Drive Pull Up Mid-Range": {from: {"Mid-Range Shot": 0.6, "Ball Handle": 0.4}, zero_at: 52, full_at: 85, max: 75}
+    "Driving Layup":           {from: {"Driving Layup": 1}, zero_at: 40, full_at: 80, min: 5, max: 85}
+    "Standing Dunk":           {from: {"Standing Dunk": 1}, zero_at: 40, full_at: 85, max: 85}
+    "Driving Dunk":            {from: {"Driving Dunk": 0.7, "Vertical": 0.3}, zero_at: 45, full_at: 85, max: 85}
+    "Putback":                 {from: {"Offensive Rebound": 0.5, "Standing Dunk": 0.5}, zero_at: 40, full_at: 80, max: 85}
+    "Crash":                   {from: {"Offensive Rebound": 0.7, "Hustle": 0.3}, zero_at: 40, full_at: 80, min: 5, max: 90}
+    "Drive":                   {from: {"Driving Layup": 0.4, "Ball Handle": 0.3, "Speed With Ball": 0.3}, zero_at: 40, full_at: 82, min: 5, max: 90}
+    "Spot Up Drive":           {from: {"Driving Layup": 0.5, "Speed": 0.5}, zero_at: 50, full_at: 85, min: 5, max: 70}
+    "Attack Strong On Drive":  {from: {"Driving Dunk": 0.5, "Strength": 0.5}, zero_at: 45, full_at: 85, min: 5, max: 85}
+    "Post Up":                 {from: {"Post Control": 0.7, "Strength": 0.3}, zero_at: 48, full_at: 82, max: 80}
+    "Shoot From Post":         {from: {"Post Hook": 0.5, "Post Fade": 0.5}, zero_at: 48, full_at: 82, max: 75}
+    "Post Back Down":          {from: {"Post Control": 0.5, "Strength": 0.5}, zero_at: 50, full_at: 85, max: 80}
+    "Post Hook Left":          {from: {"Post Hook": 1}, zero_at: 48, full_at: 82, max: 70}
+    "Post Fade Left":          {from: {"Post Fade": 1}, zero_at: 50, full_at: 82, max: 65}
+    "Roll Vs. Pop":            {from: {"Standing Dunk": 1, "Three-Point Shot": -1}, offset: 50, zero_at: 25, full_at: 75, max: 95}
+    "Transition Spot Up Vs. Cut To Basket": {from: {"Three-Point Shot": 1, "Driving Dunk": -1}, offset: 50, zero_at: 25, full_at: 75}
 
 # Clean-up check (last stage). Every player must pass the Recruit contract AND these
 # realism rules. A player who fails is written to <class>_rejects.csv with the reason

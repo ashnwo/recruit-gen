@@ -122,6 +122,7 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 - **Position, archetype, second position.** Basketball lotteries lean toward guards and wings (about 1.5-2 centers per 14 picks).
 - **Body:** height and weight that fit the position (no undersized linemen), wingspan (basketball, about 6% longer than height, like real NBA players), 40-yard dash (football)
 - **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling). Ratings hang together: shooting ratings rise and fall as a group, speed and lateral quickness come from the same athleticism, and perimeter defense follows lateral quickness. The archetype label matches the ratings: a Stretch Big can shoot, a Point Forward can pass.
+- **Tendencies (basketball):** 27 2K tendencies (Shot Three, Spot Up Shot Three, Drive Pull Up Three, Drive, Post Up, Crash, Roll Vs. Pop...), worked out from his ratings and archetype, in columns named `T: Shot Three` and so on right after the ratings. A player under 50 from three almost never shoots threes; a Stretch Big pops, a Rim Protector rolls. Without these, 2K gives new players generic tendencies.
 - **Development:** Early Bloomer / Steady Climber / Late Bloomer / Raw Project, and dev trait (football)
 - **Background:** hometown, state rank, ethnicity, high school (top recruits often go to national prep schools)
 - **The hidden truth:** `true_rank` and `verdict`. Scouts aren't perfect: some players are steals, some are busts. Early bloomers tend to be overrated and late bloomers underrated, and international players are harder to scout.
@@ -155,7 +156,7 @@ Everything realistic about the players lives in settings files, not in the code:
 
 | File | What's in it |
 |---|---|
-| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts and role changes), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
+| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts, role changes and tendency nudges), `tendencies` (how each one is worked out from ratings; delete rows you don't want to type in), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
 | `configs/football.yaml` | Same format for football, plus `ages` (no draft or teams: they're recruits) |
 | `configs/shared/places.yaml` | States, countries, hometowns, ethnicity nudges by state, high school name patterns |
 | `configs/shared/names/names.yaml` | Name rules, creative-name styling, nicknames, suffixes, heritage lists, international name pools, famous names to avoid |
@@ -180,12 +181,12 @@ src/recruit_gen/
   pipeline.py   runs the stages in order: build_board / build_class / run_pipeline
   stages.py     class shape -> positions -> origins -> archetypes -> physicals ->
                 development -> talent (+ draft board) -> backgrounds -> ratings ->
-                names -> careers (team, class year, age)
+                tendencies -> names -> careers (team, class year, age)
   locks.py      custom requests: parsing, the joint table, request checks
   names.py      name engine         ratings.py   ratings, OVR, potential
   checks.py     clean-up check      report.py    class check vs. targets
   export.py     JSON lore file      models.py    every setting and the Recruit contract
-  sampling.py   weighted draws
+  sampling.py   weighted draws      tendencies.py  2K tendencies from ratings
   test/         the tests (uv run pytest)
 ```
 

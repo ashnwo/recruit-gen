@@ -59,6 +59,7 @@ class Recruit(BaseModel):
     true_rank: int = Field(ge=1)         # where his REAL talent would rank him (hidden from scouts)
     verdict: str                         # Steal / Underrated / As Advertised / Overrated / Bust
     ratings: dict[str, Rating]           # 2K attributes, e.g. {"Three-Point Shot": 74, ...}
+    tendencies: dict[str, Annotated[int, Field(ge=0, le=100)]] = {}   # 2K tendencies (sports that use them)
 
     @model_validator(mode="after")
     def ceiling_not_below_current(self):
@@ -406,7 +407,37 @@ class ArchetypeConfig(BaseModel):
     # Role changes for players of this style, by skill group or single rating. They win over
     # the position's roles: a Stretch Big's shooting matters like a forward's, not a center's.
     roles: dict[str, Role] = {}
+    # Tendency nudges, in rating points added to the tendency's score (Stretch Bigs pop).
+    tendencies: dict[str, float] = {}
     shift: dict[Literal["height", "weight", "athletic", "wingspan"], float] = {}
+
+
+# ---- tendencies (Piece 13) ---------------------------------------------------------
+class TendencyRule(BaseModel):
+    """score   = offset + sum(weight x rating) + archetype nudge + noise   (in rating points)
+    tendency = min at or below zero_at, rising in a straight line to max at full_at."""
+    from_: dict[str, float] = Field(alias="from", min_length=1)
+    offset: float = 0.0
+    zero_at: float
+    full_at: float
+    min: float = Field(default=0.0, ge=0, le=100)
+    max: float = Field(default=100.0, ge=0, le=100)
+
+    model_config = {"populate_by_name": True}
+
+    @model_validator(mode="after")
+    def ramp_goes_up(self):
+        if self.full_at <= self.zero_at:
+            raise ValueError(f"full_at ({self.full_at}) must be above zero_at ({self.zero_at})")
+        if self.max < self.min:
+            raise ValueError(f"max ({self.max}) must be at least min ({self.min})")
+        return self
+
+
+class TendenciesConfig(BaseModel):
+    noise: float = Field(default=3.0, ge=0)     # random wobble in the score, in rating points
+    prefix: str = "T: "                         # CSV column prefix (some names match ratings)
+    rules: dict[str, TendencyRule] = Field(min_length=1)  # in the game's edit-screen order
 
 
 # ---- clean-up check (Piece 7) -----------------------------------------------------
@@ -516,6 +547,7 @@ class SportConfig(BaseModel):
     ratings: Optional[RatingsConfig] = None
     attributes: Optional[AttributesConfig] = None
     archetypes: dict[str, ArchetypeConfig] = {}
+    tendencies: Optional[TendenciesConfig] = None
     checks: Optional[ChecksConfig] = None
     position_groups: dict[str, list[str]] = {}   # words you can type for --position (guard, big...)
     dev_traits: Optional[DevTraitsConfig] = None
@@ -571,6 +603,15 @@ class SportConfig(BaseModel):
             sources = {src for src, _ in a.links.values()}
             problems += [f"links '{x}' can't both follow and lead" for x in a.links if x in sources]
             problems += [f"links '{x}' is a fixed rating" for x in list(a.links) + list(sources) if x in fixed]
+            if self.tendencies is not None:
+                names = set(self.tendencies.rules)
+                for tname, rule in self.tendencies.rules.items():
+                    problems += [f"tendency {tname} rating '{x}'" for x in rule.from_ if x not in a.order]
+                for name, arch in self.archetypes.items():
+                    problems += [f"archetype {name} tendency '{x}'" for x in arch.tendencies if x not in names]
+            else:
+                for name, arch in self.archetypes.items():
+                    problems += [f"archetype {name} tendency '{x}' (no tendencies section)" for x in arch.tendencies]
             if self.checks is not None:
                 for name, need in self.checks.signature.items():
                     if name not in self.archetypes:

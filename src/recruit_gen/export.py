@@ -125,7 +125,8 @@ def lore_record(r: dict, config: SportConfig) -> dict:
         "ratings": {"ovr": r["ovr"], "potential": r["potential"],
                     "strengths": [{"rating": k, "value": v} for k, v in ordered[:TOP_N]],
                     "weaknesses": [{"rating": k, "value": v} for k, v in ordered[::-1][:TOP_N]],
-                    "all": r["ratings"]},
+                    "all": r["ratings"],
+                    **({"tendencies": r["tendencies"]} if r.get("tendencies") else {})},
         "story_hints": story_hints(r, config),
     }
 

@@ -4,6 +4,7 @@ from recruit_gen.checks import ClassResult, finish, validate_dedup
 from recruit_gen.locks import Locks, Spec
 from recruit_gen.models import SportConfig
 from recruit_gen.names import name_book, name_class
+from recruit_gen.tendencies import tendencies
 from recruit_gen.stages import (
     class_shape, origins, positions, archetypes, physicals, development,
     talent, backgrounds, ratings, names, careers, rank_within,
@@ -11,7 +12,8 @@ from recruit_gen.stages import (
 
 # Stages that build one player at a time (the clean-up check reuses these to
 # build a replacement player for a failed rank).
-PLAYER_STAGES = [positions, origins, archetypes, physicals, development, talent, backgrounds, ratings]
+PLAYER_STAGES = [positions, origins, archetypes, physicals, development, talent, backgrounds, ratings,
+                 tendencies]
 
 
 def build_board(specs: list[Spec], seed: int, config: SportConfig, top: bool = False,
@@ -26,7 +28,7 @@ def build_board(specs: list[Spec], seed: int, config: SportConfig, top: bool = F
         taken |= {r["rank"] for r in batch}
         recruits += batch
     recruits.sort(key=lambda r: r["rank"])
-    for stage in PLAYER_STAGES:                        # positions -> origins -> ... -> ratings
+    for stage in PLAYER_STAGES:                        # positions -> origins -> ... -> ratings -> tendencies
         recruits = stage(recruits, rng, config)
     recruits = names(recruits, rng, config, distinctive)   # needs ethnicity + origin
     recruits = careers(recruits, rng, config)              # team, class year, age

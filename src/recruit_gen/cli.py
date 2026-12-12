@@ -74,17 +74,22 @@ def unused_columns(config: Optional[SportConfig]) -> set[str]:
 
 def write_csv(recruits: list[dict], path: Path, config: Optional[SportConfig] = None) -> None:
     """One row per recruit. Columns follow the Recruit contract (minus ones the sport
-    never uses); the ratings are spread out into one column each, in edit-screen order."""
+    never uses); the ratings are spread out into one column each, in edit-screen order,
+    then the tendencies (if the sport has them), named with a prefix like "T: Shot Three"
+    because some tendencies share a name with a rating (Driving Layup)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     drop = unused_columns(config)
-    base = [f for f in Recruit.model_fields if f != "ratings" and f not in drop]
+    base = [f for f in Recruit.model_fields if f not in ("ratings", "tendencies") and f not in drop]
     attrs = list(recruits[0].get("ratings", {})) if recruits else []
+    prefix = config.tendencies.prefix if config is not None and config.tendencies is not None else "T: "
+    tends = [prefix + t for t in recruits[0].get("tendencies", {})] if recruits else []
     with open(path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=base + attrs)
+        writer = csv.DictWriter(f, fieldnames=base + attrs + tends)
         writer.writeheader()
         for r in recruits:
-            writer.writerow({**{k: r[k] for k in base}, **r.get("ratings", {})})
+            writer.writerow({**{k: r[k] for k in base}, **r.get("ratings", {}),
+                             **{prefix + k: v for k, v in r.get("tendencies", {}).items()}})
 
 
 def write_rejects(rejects: list[dict], path: Path) -> None:

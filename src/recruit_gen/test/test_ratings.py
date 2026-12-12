@@ -64,7 +64,8 @@ def test_csv_has_one_column_per_rating(basketball, tmp_path):
     write_csv(run_pipeline(20, seed=1, config=basketball), out)
     with open(out) as f:
         header = next(csv.reader(f))
-    assert header[-36:] == basketball.attributes.order
+    start = header.index(basketball.attributes.order[0])
+    assert header[start:start + 36] == basketball.attributes.order     # ratings, then tendencies
     assert "ovr" in header and "archetype" in header and "wingspan_ft" in header
 
 
