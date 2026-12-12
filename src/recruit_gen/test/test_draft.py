@@ -8,6 +8,7 @@ import csv
 import json
 from collections import Counter
 
+import numpy as np
 import pytest
 from pydantic import ValidationError
 
@@ -209,3 +210,62 @@ def test_json_has_a_career_section(tmp_path):
     rec = json.loads(out.with_suffix(".json").read_text())["recruits"][0]
     assert rec["career"]["team"] and rec["career"]["age"]
     assert rec["scouting"]["projection"] == "Lottery" and rec["scouting"]["projected_pick"] == 1
+
+
+# ---- scouting uncertainty by where he plays (Piece 16) ---------------------------------
+@pytest.fixture(scope="module")
+def full_board(basketball):
+    return [r for seed in range(6) for r in run_pipeline(1000, seed=seed, config=basketball)]
+
+
+def _level(r, config):
+    if r["level"] != "College":
+        return r["level"]
+    return next(n for n, t in config.teams.college_tiers.items() if r["team"] in t.teams)
+
+
+def _steal_share(players):
+    return float(np.mean([r["verdict"] == "Steal" for r in players]))
+
+
+def _miss(players):
+    """How far off the board is, typically (log of true rank / board rank)."""
+    return float(np.median([abs(np.log(r["true_rank"] / r["rank"])) for r in players]))
+
+
+def test_low_visibility_players_are_harder_to_scout(full_board, basketball):
+    by = lambda lv: [r for r in full_board if _level(r, basketball) == lv]
+    assert _miss(by("low_major")) > _miss(by("power")) > _miss(by("blue_blood"))
+    assert _miss(by("Overseas pro")) > _miss(by("power")) + 0.15
+
+
+def test_steals_come_from_low_visibility_places(full_board, basketball):
+    by = lambda lv: [r for r in full_board if _level(r, basketball) == lv]
+    low = by("low_major") + by("Overseas pro") + by("NBL Next Stars")
+    assert _steal_share(low) > 2 * _steal_share(by("blue_blood"))
+
+
+def test_verdict_mix_stays_realistic(full_board):
+    from collections import Counter
+    c = Counter(r["verdict"] for r in full_board)
+    share = {v: n / len(full_board) for v, n in c.items()}
+    assert 0.40 < share["As Advertised"] < 0.55
+    assert 0.06 < share["Steal"] < 0.12 and 0.02 < share["Bust"] < 0.08
+
+
+def test_visibility_settings_are_checked(basketball):
+    from pydantic import ValidationError
+    from recruit_gen.models import SportConfig
+    d = basketball.model_dump()
+    d["teams"]["visibility"]["Juco"] = {"error": 1.5}
+    with pytest.raises(ValidationError, match="visibility 'Juco'"):
+        SportConfig.model_validate(d)
+
+
+def test_low_visibility_hint_is_public_info(basketball):
+    from recruit_gen.export import story_hints
+    rs = run_pipeline(400, seed=8, config=basketball)
+    low = next(r for r in rs if r["level"] == "Overseas pro")
+    blue = next(r for r in rs if r["level"] == "College" and _level(r, basketball) == "blue_blood")
+    assert any("Low visibility" in h for h in story_hints(low, basketball))
+    assert not any("Low visibility" in h for h in story_hints(blue, basketball))

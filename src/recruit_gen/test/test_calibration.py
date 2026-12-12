@@ -54,12 +54,15 @@ def test_ovr_by_draft_slot(boards, lo, hi, low, high):
     assert low <= avg(band(boards, lo, hi), "ovr") <= high
 
 
-def test_hidden_busts_start_like_their_slot(boards):
-    """A bust at #5 still rates like a #5 on day one; his truth shows up later."""
-    top10 = band(boards, 1, 10)
-    busts = [r for r in top10 if r["verdict"] in ("Bust", "Overrated")]
-    steals = [r for r in top10 if r["verdict"] in ("Steal", "Underrated")]
-    assert abs(avg(busts, "ovr") - avg(steals, "ovr")) < 1.5
+def test_hidden_busts_start_like_their_slot(boards, basketball):
+    """A bust at #5 still rates like a #5 on day one; his truth shows up later. Compared
+    with his own slot, a low OVR never gives a bust away (if anything busts look a bit
+    better: overrated prospects lean polished, like the 'can't-miss' guy in real drafts)."""
+    vs_slot = lambda g: np.mean([r["ovr"] - ovr_target(r["rank"], basketball) for r in g])
+    top30 = band(boards, 1, 30)
+    busts = [r for r in top30 if r["verdict"] in ("Bust", "Overrated")]
+    steals = [r for r in top30 if r["verdict"] in ("Steal", "Underrated")]
+    assert 0 <= vs_slot(busts) - vs_slot(steals) < 2.5
 
 
 def test_polished_players_start_higher_than_raw_ones(boards, basketball):

@@ -93,7 +93,8 @@ positions:
 #   scout_error - how wrong scouts are about a player's real talent. Bigger = more
 #                 steals and busts. 0.25 (with the development biases below) gives
 #                 ~half "As Advertised", ~20% each Under/Overrated, ~7% Steal, ~4% Bust
-#   international_error_mult - foreign players are harder to scout
+#   international_error_mult - foreign players are a bit harder to scout. Most of the
+#                 extra uncertainty comes from where he plays (teams.visibility)
 #   stars       - each star level: the last national rank that gets it, and the
 #                 247-style rating range (best rank in the band gets the first number)
 #   verdicts    - compare where his TRUE talent would rank him to his scouted rank.
@@ -101,7 +102,7 @@ positions:
 #                 min_gap: ranks must also be at least this many spots apart, so
 #                 #1 really being #2 is still "As Advertised".
 talent:
-  international_error_mult: 1.25
+  international_error_mult: 1.1     # on top of where he plays (teams.visibility)
   population: 100000
   pool_size: 1000
   scout_error: 0.25
@@ -335,6 +336,78 @@ tendencies:
     "Roll Vs. Pop":            {from: {"Standing Dunk": 1, "Three-Point Shot": -1}, offset: 50, zero_at: 25, full_at: 75, max: 95}
     "Transition Spot Up Vs. Cut To Basket": {from: {"Three-Point Shot": 1, "Driving Dunk": -1}, offset: 50, zero_at: 25, full_at: 75}
 
+# Starter badges. 2K doesn't give badges to players you create (your prospects came in
+# with 0-2); MyNBA may add some as they improve, but rookies start well behind real ones.
+#   rules        - 2K26 badge requirements (MyPLAYER builder, Operation Sports guide):
+#                  rating -> thresholds for Bronze, Silver, Gold, Hall of Fame, Legend.
+#                  mode: all = every rating must reach the tier, any = one is enough.
+#                  height: [shortest, tallest] in inches (5'9" = 69, 7'4" = 88)
+#   max_tier     - rookies top out here
+#   step_down    - rookies get this many tiers below what their ratings reach (min Bronze):
+#                  real rookies rarely carry Gold
+#   weight       - (per badge) below 1 = picked less often. The builder's requirements for
+#                  athletic badges (Pogo Stick, Slippery Off-Ball) are low next to prospects'
+#                  athletic ratings, so without this every player would get them first
+#   count_by_ovr - how many badges he keeps, by OVR (straight line between points), so it
+#                  follows the draft board: ~3-8 in the lottery, ~0-2 late. +/- count_noise
+#   generational - prospects at min_ovr+ get `extra` badges and their best `upgrade`
+#                  badges go up one tier
+# He keeps his best badges: furthest up the tiers (in tiers, not points) x weight.
+badges:
+  tiers: [Bronze, Silver, Gold, Hall of Fame, Legend]
+  max_tier: Gold
+  step_down: 1
+  count_by_ovr: {62: 0, 66: 1, 69: 2, 72: 3, 75: 5, 78: 7, 80: 8}
+  count_noise: 1
+  generational: {min_ovr: 80, extra: 2, upgrade: 2}
+  rules:
+    # finishing
+    "Aerial Wizard":      {need: {"Driving Dunk": [64, 70, 80, 89, 97], "Standing Dunk": [60, 75, 84, 92, 98]}, mode: any, weight: 0.6}
+    "Float Game":         {need: {"Close Shot": [68, 78, 86, 92, 98], "Driving Layup": [65, 78, 88, 95, 98]}, mode: any}
+    "Hook Specialist":    {need: {"Close Shot": [60, 75, 87, 94, 99], "Post Control": [61, 65, 80, 90, 97]}}
+    "Layup Mixmaster":    {need: {"Driving Layup": [75, 85, 93, 97, 99]}, height: [69, 83]}
+    "Paint Prodigy":      {need: {"Close Shot": [73, 84, 92, 96, 99]}, height: [75, 88]}
+    "Physical Finisher":  {need: {"Strength": [60, 67, 75, 83, 97], "Driving Layup": [70, 80, 90, 96, 97]}}
+    "Post Fade Phenom":   {need: {"Post Control": [60, 70, 79, 84, 90], "Mid-Range Shot": [61, 71, 80, 90, 94]}}
+    "Post Powerhouse":    {need: {"Post Control": [64, 75, 85, 93, 98], "Strength": [70, 79, 86, 95, 96]}, height: [76, 88]}
+    "Post-Up Poet":       {need: {"Post Control": [67, 77, 87, 95, 99]}, height: [72, 88]}
+    "Posterizer":         {need: {"Driving Dunk": [73, 87, 93, 96, 99], "Vertical": [65, 75, 80, 85, 90]}}
+    "Rise Up":            {need: {"Standing Dunk": [72, 81, 90, 95, 99], "Vertical": [60, 62, 66, 69, 71]}, height: [78, 88]}
+    # shooting
+    "Deadeye":            {need: {"Mid-Range Shot": [73, 85, 92, 95, 99], "Three-Point Shot": [73, 85, 92, 95, 99]}, mode: any}
+    "Limitless Range":    {need: {"Three-Point Shot": [83, 89, 93, 96, 99]}}
+    "Mini Marksman":      {need: {"Mid-Range Shot": [71, 82, 94, 97, 99], "Three-Point Shot": [71, 82, 94, 97, 99]}, mode: any, height: [69, 75]}
+    "Set Shot Specialist": {need: {"Mid-Range Shot": [65, 78, 89, 93, 98], "Three-Point Shot": [65, 78, 89, 95, 98]}, mode: any}
+    "Shifty Shooter":     {need: {"Mid-Range Shot": [76, 87, 91, 96, 99], "Three-Point Shot": [76, 87, 91, 96, 99]}, mode: any, height: [69, 83]}
+    # playmaking
+    "Ankle Assassin":     {need: {"Ball Handle": [75, 86, 93, 95, 98]}, height: [69, 82]}
+    "Bail Out":           {need: {"Pass Accuracy": [85, 91, 94, 96, 99]}}
+    "Break Starter":      {need: {"Pass Accuracy": [65, 75, 87, 93, 98]}}
+    "Dimer":              {need: {"Pass Accuracy": [55, 71, 82, 92, 98]}, weight: 0.6}
+    "Handles for Days":   {need: {"Ball Handle": [71, 81, 90, 94, 97]}, height: [69, 84]}
+    "Lightning Launch":   {need: {"Speed With Ball": [68, 75, 86, 91, 94]}, height: [69, 83]}
+    "Strong Handle":      {need: {"Ball Handle": [60, 67, 73, 77, 80], "Strength": [60, 65, 73, 84, 93]}, height: [69, 83]}
+    "Unpluckable":        {need: {"Ball Handle": [70, 80, 92, 96, 99], "Post Control": [75, 86, 96, 100, 100]}, mode: any}
+    "Versatile Visionary": {need: {"Pass Accuracy": [70, 76, 84, 95, 99]}}
+    # defense
+    "Challenger":         {need: {"Perimeter Defense": [71, 82, 92, 95, 99]}, height: [69, 83]}
+    "Glove":              {need: {"Steal": [67, 79, 91, 96, 99]}, height: [69, 84]}
+    "High-Flying Denier": {need: {"Block": [68, 78, 88, 92, 99], "Vertical": [60, 74, 80, 83, 85]}, height: [75, 88]}
+    "Immovable Enforcer": {need: {"Perimeter Defense": [62, 72, 84, 89, 94], "Strength": [71, 82, 85, 91, 92]}}
+    "Interceptor":        {need: {"Steal": [60, 73, 85, 94, 98]}, weight: 0.8}
+    "Off-Ball Pest":      {need: {"Interior Defense": [69, 76, 85, 94, 97], "Perimeter Defense": [58, 68, 80, 87, 98]}, mode: any, weight: 0.6}
+    "On-Ball Menace":     {need: {"Perimeter Defense": [74, 85, 91, 96, 99], "Agility": [70, 76, 80, 84, 86]}, height: [69, 81]}
+    "Paint Patroller":    {need: {"Interior Defense": [60, 70, 77, 84, 89], "Block": [74, 84, 93, 97, 99]}, height: [78, 88]}
+    "Pick Dodger":        {need: {"Perimeter Defense": [73, 83, 90, 97, 99], "Agility": [71, 75, 79, 85, 92]}, height: [69, 82]}
+    "Post Lockdown":      {need: {"Interior Defense": [74, 82, 88, 93, 99], "Strength": [70, 78, 84, 92, 97]}, height: [77, 88]}
+    # rebounding
+    "Boxout Beast":       {need: {"Offensive Rebound": [55, 70, 85, 94, 98], "Defensive Rebound": [55, 70, 85, 94, 98]}, mode: any, height: [75, 88], weight: 0.7}
+    "Rebound Chaser":     {need: {"Offensive Rebound": [60, 80, 92, 96, 99], "Defensive Rebound": [60, 80, 92, 96, 99]}, mode: any}
+    # physical / all-around
+    "Brick Wall":         {need: {"Strength": [72, 83, 91, 95, 99]}, height: [77, 88], weight: 0.5}
+    "Pogo Stick":         {need: {"Vertical": [63, 70, 77, 83, 88]}, height: [76, 88], weight: 0.35}
+    "Slippery Off-Ball":  {need: {"Speed": [57, 73, 85, 92, 99], "Agility": [57, 65, 77, 88, 96]}, height: [69, 81], weight: 0.35}
+
 # Clean-up check (last stage). Every player must pass the Recruit contract AND these
 # realism rules. A player who fails is written to <class>_rejects.csv with the reason
 # and replaced by a new player at the same national rank.
@@ -436,8 +509,21 @@ draft:
 #   pro_ages      - ages for players on non-college paths
 #   pro_teams     - teams for non-college paths; "Overseas pro" is listed by country,
 #                   and countries without their own league use "other"
+#   visibility    - how well scouts see each college tier or pro path. error: x the
+#                   scouting error (1.45 = much harder to read); bias: in scouting errors,
+#                   below 0 = tends to be underrated. Low-major, overseas and NBL players
+#                   are where believable steals come from; blue bloods are watched by all
 # ---------------------------------------------------------------------------
 teams:
+  visibility:
+    blue_blood:       {error: 0.9}
+    power:            {error: 1.0}
+    mid_major:        {error: 1.2, bias: -0.1}
+    low_major:        {error: 1.45, bias: -0.25}
+    "Overtime Elite": {error: 0.95}
+    "G League":       {error: 1.05}
+    "NBL Next Stars": {error: 1.25, bias: -0.1}
+    "Overseas pro":   {error: 1.3, bias: -0.15}
   paths:
     US:     {"College": 0.93, "Overtime Elite": 0.03, "G League": 0.02, "NBL Next Stars": 0.02}
     CAN:    {"College": 0.90, "Overtime Elite": 0.04, "G League": 0.03, "Overseas pro": 0.03}

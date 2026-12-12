@@ -305,6 +305,12 @@ def talent(recruits: list[dict], rng, config: SportConfig) -> list[dict]:
         error = t.scout_error * (t.international_error_mult if r.get("international") else 1.0)
         error *= 1.0 + (traj.noise if traj else 0.0)
         bias = (traj.bias if traj else 0.0) * t.scout_error   # + = scouts overrate this type
+        # Where he plays: low-major, overseas and NBL players are seen less, and tend to be
+        # underrated (Piece 16). Blue bloods are watched by everyone.
+        vis = config.teams.visibility.get(r.get("seen_at", "")) if config.teams else None
+        if vis is not None:
+            error *= vis.error
+            bias += vis.bias * t.scout_error
         true_z = r["scout_z"] - bias + rng.normal(0, error)
         r["true_z"] = true_z
         r["true_rank"] = max(1, math.ceil(t.population * norm.sf(true_z)))
@@ -387,7 +393,7 @@ def careers(recruits: list[dict], rng, config: SportConfig) -> list[dict]:
     NBL Next Stars, Overtime Elite, G League), then a team. Better prospects land at
     bigger programs; top prospects are mostly freshmen (one-and-done); late bloomers
     stay in school longer. Other sports: just an age.
-    Runs after names, so adding it didn't change any other column."""
+    Runs before talent (Piece 16): where he plays decides how well scouts can see him."""
     if config.teams is None:
         if config.ages:
             picker = WeightedPicker(config.ages)
@@ -410,11 +416,13 @@ def careers(recruits: list[dict], rng, config: SportConfig) -> list[dict]:
             older = WeightedPicker({0: 0.70, 1: 0.25, -1: 0.05}).pick(rng)
             r["team"], r["level"], r["class_year"] = teams[int(rng.integers(len(teams)))], COLLEGE, year
             r["age"] = tm.college_age[year] + older
+            r["seen_at"] = tier                                # working value: how visible he is
         else:
             clubs = (tm.overseas_clubs.get(r["origin"]) or tm.overseas_clubs["other"]) if path == OVERSEAS \
                 else tm.pro_teams[path]
             r["team"], r["level"], r["class_year"] = clubs[int(rng.integers(len(clubs)))], path, ""
             r["age"] = int(pro_age.pick(rng))
+            r["seen_at"] = path
     return recruits
 
 

@@ -96,6 +96,15 @@ def career_hints(r: dict, config: SportConfig) -> list[str]:
         hints.append(f"Already a pro, playing for {team} (age {r['age']}).")
     elif level:
         hints.append(f"Skipped college to play for {team} ({level}).")
+    # How much scouts have seen of him (public info, not a spoiler).
+    tm = config.teams
+    if tm is not None and team:
+        seen_at = level if level != "College" else next(
+            (name for name, tier in tm.college_tiers.items() if team in tier.teams), None)
+        vis = tm.visibility.get(seen_at or "")
+        if vis is not None and vis.error >= 1.2:
+            hints.append("Low visibility: scouts have seen less of him than most, so his ranking is "
+                         "more of a guess.")
     return hints
 
 
@@ -128,7 +137,8 @@ def lore_record(r: dict, config: SportConfig, spoilers: bool = False) -> dict:
                     "strengths": [{"rating": k, "value": v} for k, v in ordered[:TOP_N]],
                     "weaknesses": [{"rating": k, "value": v} for k, v in ordered[::-1][:TOP_N]],
                     "all": r["ratings"],
-                    **({"tendencies": r["tendencies"]} if r.get("tendencies") else {})},
+                    **({"tendencies": r["tendencies"]} if r.get("tendencies") else {}),
+                    **({"badges": r["badges"]} if config.badges is not None else {})},
         "story_hints": story_hints(r, config, spoilers),
     }
 

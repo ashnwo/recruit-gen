@@ -124,9 +124,10 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 - **Body:** height and weight that fit the position (no undersized linemen), wingspan (basketball, about 6% longer than height, like real NBA players), 40-yard dash (football)
 - **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling). Basketball: starting OVR follows the draft board like real 2K rookies (#1 ~79, top 5 ~75-79, late 1st ~69-70, late 2nd ~66); polished players start a little above their slot, raw ones a little below. Potential is where the hidden truth lives, blurred on purpose: it leans toward the truth but doesn't give it away. Ratings hang together: shooting ratings rise and fall as a group, speed and lateral quickness come from the same athleticism, and perimeter defense follows lateral quickness. The archetype label matches the ratings: a Stretch Big can shoot, a Point Forward can pass.
 - **Tendencies (basketball):** 27 2K tendencies (Shot Three, Spot Up Shot Three, Drive Pull Up Three, Drive, Post Up, Crash, Roll Vs. Pop...), worked out from his ratings and archetype, in columns named `T: Shot Three` and so on right after the ratings. A player under 50 from three almost never shoots threes; a Stretch Big pops, a Rim Protector rolls. Without these, 2K gives new players generic tendencies.
+- **Starter badges (basketball):** 2K doesn't give badges to players you create. Each player gets a small set his ratings earn (2K26 requirements, one tier below what he reaches, Bronze to Gold), best first, in one column at the end: `Deadeye (Silver); Set Shot Specialist (Bronze)`. How many follows the board: ~4-8 in the lottery, ~2-3 late in the 1st, ~1 late in the 2nd. Generational prospects (80+ OVR) get ~10 with their top two at Gold.
 - **Development:** Early Bloomer / Steady Climber / Late Bloomer / Raw Project, and dev trait (football)
 - **Background:** hometown, state rank, ethnicity, high school (top recruits often go to national prep schools)
-- **The hidden truth:** `true_rank` and `verdict` (only with `--spoilers`). Scouts aren't perfect: some players are steals, some are busts. Early bloomers tend to be overrated and late bloomers underrated, and international players are harder to scout. In basketball it reaches the game only through potential.
+- **The hidden truth:** `true_rank` and `verdict` (only with `--spoilers`). Scouts aren't perfect: some players are steals, some are busts. Early bloomers tend to be overrated and late bloomers underrated. Where he plays matters too: low-major, overseas and NBL players are seen less, so their rankings are bigger guesses and they tend to be underrated (more steals); blue bloods are watched by everyone. In basketball it reaches the game only through potential.
 
 ## The checks that run every time
 
@@ -158,7 +159,7 @@ Everything realistic about the players lives in settings files, not in the code:
 
 | File | What's in it |
 |---|---|
-| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts, role changes and tendency nudges), `tendencies` (how each one is worked out from ratings; delete rows you don't want to type in), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
+| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts, role changes and tendency nudges), `tendencies` (how each one is worked out from ratings; delete rows you don't want to type in), `badges` (requirements, how many by OVR, the generational bonus), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
 | `configs/football.yaml` | Same format for football, plus `ages` (no draft or teams: they're recruits) |
 | `configs/shared/places.yaml` | States, countries, hometowns, ethnicity nudges by state, high school name patterns |
 | `configs/shared/names/names.yaml` | Name rules, creative-name styling, nicknames, suffixes, heritage lists, international name pools, famous names to avoid |
@@ -182,13 +183,14 @@ src/recruit_gen/
   cli.py        command line, question mode, output files
   pipeline.py   runs the stages in order: build_board / build_class / run_pipeline
   stages.py     class shape -> positions -> origins -> archetypes -> physicals ->
-                development -> talent (+ draft board) -> backgrounds -> ratings ->
-                tendencies -> names -> careers (team, class year, age)
+                development -> careers (team, class year, age) -> talent (+ draft board)
+                -> backgrounds -> ratings -> tendencies -> badges -> names
   locks.py      custom requests: parsing, the joint table, request checks
   names.py      name engine         ratings.py   ratings, OVR, potential
   checks.py     clean-up check      report.py    class check vs. targets
   export.py     JSON lore file      models.py    every setting and the Recruit contract
   sampling.py   weighted draws      tendencies.py  2K tendencies from ratings
+  badges.py     starter badges from ratings
   test/         the tests (uv run pytest)
 ```
 

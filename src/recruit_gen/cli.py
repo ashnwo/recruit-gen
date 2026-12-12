@@ -61,6 +61,8 @@ def unused_columns(config: Optional[SportConfig]) -> set[str]:
         drop |= {"wingspan", "wingspan_ft"}
     if config.forty is None:
         drop.add("forty")
+    if config.badges is None:
+        drop.add("badges")
     if config.dev_traits is None:
         drop.add("dev_trait")
     if config.draft is None:
@@ -70,6 +72,11 @@ def unused_columns(config: Optional[SportConfig]) -> set[str]:
         if not config.ages:
             drop.add("age")
     return drop
+
+
+def badge_text(badges: dict[str, str]) -> str:
+    """{'Deadeye': 'Silver', 'Dimer': 'Bronze'} -> 'Deadeye (Silver); Dimer (Bronze)'."""
+    return "; ".join(f"{name} ({tier})" for name, tier in badges.items())
 
 
 # Columns that tell you how good a player REALLY is. Left out unless you ask (--spoilers),
@@ -86,16 +93,19 @@ def write_csv(recruits: list[dict], path: Path, config: Optional[SportConfig] = 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     drop = unused_columns(config) | (set() if spoilers else set(SPOILER_COLUMNS))
-    base = [f for f in Recruit.model_fields if f not in ("ratings", "tendencies") and f not in drop]
+    base = [f for f in Recruit.model_fields if f not in ("ratings", "tendencies", "badges") and f not in drop]
+    has_badges = config.badges is not None if config is not None else any(r.get("badges") for r in recruits)
+    last = ["badges"] if has_badges else []            # starter badges, one readable column
     attrs = list(recruits[0].get("ratings", {})) if recruits else []
     prefix = config.tendencies.prefix if config is not None and config.tendencies is not None else "T: "
     tends = [prefix + t for t in recruits[0].get("tendencies", {})] if recruits else []
     with open(path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=base + attrs + tends)
+        writer = csv.DictWriter(f, fieldnames=base + attrs + tends + last)
         writer.writeheader()
         for r in recruits:
             writer.writerow({**{k: r[k] for k in base}, **r.get("ratings", {}),
-                             **{prefix + k: v for k, v in r.get("tendencies", {}).items()}})
+                             **{prefix + k: v for k, v in r.get("tendencies", {}).items()},
+                             **({"badges": badge_text(r.get("badges", {}))} if last else {})})
 
 
 def write_rejects(rejects: list[dict], path: Path) -> None:

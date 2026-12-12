@@ -115,8 +115,9 @@ def test_csv_has_tendency_columns_after_the_ratings(basketball, tmp_path):
     with open(out) as f:
         header = next(csv.reader(f))
     names = [basketball.tendencies.prefix + t for t in basketball.tendencies.rules]
-    assert header[-len(names):] == names                        # in the settings' order
-    assert header.index(basketball.attributes.order[-1]) == len(header) - len(names) - 1
+    start = header.index(names[0])
+    assert header[start:start + len(names)] == names            # in the settings' order
+    assert header.index(basketball.attributes.order[-1]) == start - 1     # right after the ratings
     assert "T: Driving Layup" in header and "Driving Layup" in header   # no clash
 
 

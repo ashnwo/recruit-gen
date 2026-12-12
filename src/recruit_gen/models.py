@@ -60,6 +60,7 @@ class Recruit(BaseModel):
     verdict: str                         # Steal / Underrated / As Advertised / Overrated / Bust
     ratings: dict[str, Rating]           # 2K attributes, e.g. {"Three-Point Shot": 74, ...}
     tendencies: dict[str, Annotated[int, Field(ge=0, le=100)]] = {}   # 2K tendencies (sports that use them)
+    badges: dict[str, str] = {}          # starter badges: name -> tier, best first (sports that use them)
 
     @model_validator(mode="after")
     def ceiling_not_below_current(self):
@@ -461,6 +462,44 @@ class TendenciesConfig(BaseModel):
     rules: dict[str, TendencyRule] = Field(min_length=1)  # in the game's edit-screen order
 
 
+# ---- badges (Piece 15) ----------------------------------------------------------------
+class BadgeRule(BaseModel):
+    """need: rating -> threshold for each tier (Bronze first). mode: all = every rating must
+    reach the tier (AND), any = one is enough (OR). height: [shortest, tallest] in inches."""
+    need: dict[str, list[int]] = Field(min_length=1)
+    mode: Literal["all", "any"] = "all"
+    height: tuple[int, int] = (60, 96)
+    weight: float = Field(default=1.0, gt=0)   # below 1 = picked less often (generic athletic badges)
+
+
+class GenerationalRule(BaseModel):
+    min_ovr: int                         # OVR that marks a generational prospect
+    extra: int = Field(default=2, ge=0)  # badges on top of the normal count
+    upgrade: int = Field(default=2, ge=0)   # his best N badges go up one tier (up to max_tier)
+
+
+class BadgesConfig(BaseModel):
+    tiers: list[str] = Field(min_length=1)          # lowest first
+    max_tier: str                                   # rookies top out here
+    step_down: int = Field(default=1, ge=0)         # rookies get this many tiers below what they reach
+    count_by_ovr: dict[int, float] = Field(min_length=1)   # {OVR: badges}, straight line between
+    count_noise: int = Field(default=1, ge=0)       # +/- this many, at random
+    generational: Optional[GenerationalRule] = None
+    rules: dict[str, BadgeRule] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def tiers_line_up(self):
+        if self.max_tier not in self.tiers:
+            raise ValueError(f"max_tier '{self.max_tier}' isn't one of the tiers {self.tiers}")
+        for name, rule in self.rules.items():
+            for attr, steps in rule.need.items():
+                if len(steps) != len(self.tiers):
+                    raise ValueError(f"badge {name}: {attr} needs {len(self.tiers)} thresholds, one per tier")
+                if steps != sorted(steps):
+                    raise ValueError(f"badge {name}: {attr} thresholds must go up tier by tier")
+        return self
+
+
 # ---- clean-up check (Piece 7) -----------------------------------------------------
 Range = tuple[float, float]
 
@@ -523,6 +562,12 @@ class CollegeTier(BaseModel):
 COLLEGE, OVERSEAS = "College", "Overseas pro"
 
 
+class Visibility(BaseModel):
+    """How well scouts can see players at one level (Piece 16)."""
+    error: float = Field(default=1.0, gt=0)   # x scouting error (1.45 = 45% harder to read)
+    bias: float = 0.0                         # in scouting errors; below 0 = tends to be underrated
+
+
 class TeamsConfig(BaseModel):
     """Where draft prospects play now."""
     paths: dict[str, dict[str, Weight]] = Field(min_length=1)   # "US" / country / "abroad" -> {path: weight}
@@ -533,6 +578,8 @@ class TeamsConfig(BaseModel):
     pro_ages: dict[int, Weight] = Field(min_length=1)
     pro_teams: dict[str, list[str]] = {}                 # path -> teams
     overseas_clubs: dict[str, list[str]] = {}            # country (or "other") -> clubs
+    # college tier or pro path -> how well scouts see it (missing = 1.0, no lean)
+    visibility: dict[str, Visibility] = {}
 
     @model_validator(mode="after")
     def everything_has_a_home(self):
@@ -550,6 +597,8 @@ class TeamsConfig(BaseModel):
             problems.append(f"college_age is missing {missing_age}")
         for dev, nudges in self.development_nudge.items():
             problems += [f"development_nudge {dev} year '{y}'" for y in nudges if y not in self.class_years]
+        levels = set(self.college_tiers) | {p for paths in self.paths.values() for p in paths} - {COLLEGE}
+        problems += [f"visibility '{k}' isn't a college tier or pro path" for k in self.visibility if k not in levels]
         if problems:
             raise ValueError("; ".join(problems))
         return self
@@ -569,6 +618,7 @@ class SportConfig(BaseModel):
     attributes: Optional[AttributesConfig] = None
     archetypes: dict[str, ArchetypeConfig] = {}
     tendencies: Optional[TendenciesConfig] = None
+    badges: Optional[BadgesConfig] = None
     checks: Optional[ChecksConfig] = None
     position_groups: dict[str, list[str]] = {}   # words you can type for --position (guard, big...)
     dev_traits: Optional[DevTraitsConfig] = None
@@ -633,6 +683,9 @@ class SportConfig(BaseModel):
             else:
                 for name, arch in self.archetypes.items():
                     problems += [f"archetype {name} tendency '{x}' (no tendencies section)" for x in arch.tendencies]
+            if self.badges is not None:
+                for bname, rule in self.badges.rules.items():
+                    problems += [f"badge {bname} rating '{x}'" for x in rule.need if x not in a.order]
             if self.checks is not None:
                 for name, need in self.checks.signature.items():
                     if name not in self.archetypes:
