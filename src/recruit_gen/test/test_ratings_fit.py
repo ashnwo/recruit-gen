@@ -90,14 +90,16 @@ def test_free_throws_vary_less_by_position_than_threes(big_class):
     ft_gap = avg(sg, "Free Throw") - avg(c, "Free Throw")
     three_gap = avg(sg, "Three-Point Shot") - avg(c, "Three-Point Shot")
     assert 0 < ft_gap < three_gap / 2
-    assert avg(c, "Free Throw") >= 52
+    assert avg(c, "Free Throw") > avg(c, "Three-Point Shot") + 15      # bigs: FT well above their 3PT
 
 
 # ---- rating links -----------------------------------------------------------------
 def test_perimeter_defense_follows_lateral_quickness(basketball, big_class):
     guards = [r for r in big_class if r["position"] in ("PG", "SG")]
     linked = np.corrcoef(*[[r["ratings"][a] for r in guards] for a in ("Lateral Quickness", "Perimeter Defense")])[0, 1]
-    assert linked >= 0.65
+    # Since Piece 14 (OVR set by board rank) less of this comes from talent level alone,
+    # so the link does most of the work: ~0.35 without it, ~0.55 with it.
+    assert linked >= 0.5
     # Same seed without the link: same draws, weaker connection.
     attrs = basketball.attributes.model_copy(update={"links": {}})
     unlinked_cfg = basketball.model_copy(update={"attributes": attrs})

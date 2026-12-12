@@ -58,7 +58,7 @@ def test_custom_requests_show_no_targets(basketball):
 # ---- JSON lore export --------------------------------------------------------------
 def test_lore_json_shape(football):
     recruits = run_pipeline(40, 4, football, top=True)
-    data = json.loads(json.dumps(lore_json(recruits, football, 4, True, ["40 x no locks"])))
+    data = json.loads(json.dumps(lore_json(recruits, football, 4, True, ["40 x no locks"], spoilers=True)))
     assert data["class"]["sport"] == "football" and data["class"]["game"]
     assert data["class"]["seed"] == 4 and data["class"]["count"] == 40
     r = data["recruits"][0]
@@ -79,7 +79,7 @@ def test_strengths_are_ratings_that_matter_for_his_position(basketball):
 def test_story_hints_tell_the_truth(basketball):
     recruits = run_pipeline(1000, 6, basketball)
     steal = next(r for r in recruits if r["verdict"] == "Steal")
-    assert any("hidden gem" in h and f"#{steal['true_rank']}" in h for h in story_hints(steal, basketball))
+    assert any("hidden gem" in h and f"#{steal['true_rank']}" in h for h in story_hints(steal, basketball, spoilers=True))
     abroad = next(r for r in recruits if r["origin"] in basketball.places.countries)
     assert any("International" in h for h in story_hints(abroad, basketball))
 

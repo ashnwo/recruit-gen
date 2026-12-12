@@ -339,6 +339,9 @@ class PotentialRules(BaseModel):
     noise: float = Field(ge=0)
     min: int
     max: int
+    # How much potential comes from his TRUE talent vs. what scouts see (1 = all truth).
+    # Below 1 blurs it, so potential hints at steals and busts without giving them away.
+    truth_weight: float = Field(default=1.0, ge=0, le=1)
 
 
 class RatingsConfig(BaseModel):
@@ -351,6 +354,24 @@ class RatingsConfig(BaseModel):
     ovr_weights: dict[Role, Annotated[float, Field(ge=0)]]
     potential: PotentialRules
     athletic_from_talent: float = Field(ge=0, lt=1)
+    # Draft classes: starting OVR set by board rank, like real 2K rookie ratings.
+    # {rank: OVR} points, read along a log scale between them (flat past the ends).
+    # Empty = OVR comes from true talent instead (high school recruits).
+    ovr_by_rank: dict[int, float] = {}
+    ovr_noise: float = Field(default=1.5, ge=0)      # player-to-player wobble around the curve
+    ready_points: float = Field(default=3.0, ge=0)   # OVR points per unit of development gap
+                                                     # (polished players a bit above, raw below)
+
+    @field_validator("ovr_by_rank")
+    @classmethod
+    def better_ranks_rate_higher(cls, v: dict[int, float]) -> dict[int, float]:
+        ranks = sorted(v)
+        if ranks and ranks[0] < 1:
+            raise ValueError("ovr_by_rank ranks start at 1")
+        values = [v[k] for k in ranks]
+        if values != sorted(values, reverse=True):
+            raise ValueError("ovr_by_rank must go down as rank goes up (#1 rates highest)")
+        return v
 
 
 class DevTraitsConfig(BaseModel):

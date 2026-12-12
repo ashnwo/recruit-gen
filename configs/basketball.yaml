@@ -156,7 +156,16 @@ development:
 #   talent here is 0 for a typical ranked recruit, +3 for the very best, -3 for the bottom.
 #   group_spread: each player gets his own strength/weakness for a whole skill group
 #   ovr_weights:  how much each role counts toward OVR
-#   potential:    2K "Potential" = center + per_sd x TRUE talent (+ noise), never below OVR
+#   potential:    2K "Potential" = center + per_sd x talent (+ noise), never below OVR.
+#                 talent = truth_weight x TRUE talent + the rest x what scouts see, so
+#                 potential hints at steals and busts without giving them away
+#   ovr_by_rank:  starting OVR by board rank, like real 2K rookies (2K26: Flagg 82,
+#                 Harper 78, Bailey 77, Edgecombe 76, Knueppel 75; late 1st ~68-72).
+#                 Read along a log scale between points. Each player's own shape stays:
+#                 his ability level is solved so his OVR lands on the target.
+#   ovr_noise:    player-to-player wobble around the curve (OVR points)
+#   ready_points: polished players (Early Bloomers) start a bit above their slot and raw
+#                 ones below: OVR points per unit of development gap
 #   athletic_from_talent: how much better players also tend to be better athletes
 ratings:
   min: 25
@@ -165,7 +174,10 @@ ratings:
   group_spread: 3.0
   attr_noise: 2.4
   ovr_weights: {core: 3, major: 1.5, minor: 0.5, low: 0}
-  potential: {center: 68, per_sd: 7, noise: 1.5, min: 55, max: 97}
+  potential: {center: 68, per_sd: 7, noise: 3.5, min: 55, max: 97, truth_weight: 0.5}
+  ovr_by_rank: {1: 79, 3: 77, 5: 75.5, 10: 73.5, 14: 72, 20: 70.5, 30: 69, 45: 67, 60: 65.5, 100: 63, 200: 60, 400: 57.5, 1000: 54}
+  ovr_noise: 1.5
+  ready_points: 3
   athletic_from_talent: 0.25
 
 # The 2K attributes, in edit-screen order (this is the CSV column order).
@@ -192,7 +204,7 @@ attributes:
     "Lateral Quickness": {athletic: 3.5, height: -1, weight: -1, talent: 2}
     Stamina: {athletic: 1.2, talent: 1}
   links:
-    "Perimeter Defense": ["Lateral Quickness", 0.5]   # slow feet rarely make a good perimeter defender
+    "Perimeter Defense": ["Lateral Quickness", 0.7]   # slow feet rarely make a good perimeter defender
   fixed:
     Hustle: [72, 9]
     "Overall Durability": [86, 6]

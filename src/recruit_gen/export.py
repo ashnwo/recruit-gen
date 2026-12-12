@@ -33,8 +33,9 @@ def key_ratings(r: dict, config: SportConfig) -> dict[str, int]:
     return out or dict(r["ratings"])
 
 
-def story_hints(r: dict, config: SportConfig) -> list[str]:
-    """Plain facts a backstory writer can use. Never invents anything."""
+def story_hints(r: dict, config: SportConfig, spoilers: bool = False) -> list[str]:
+    """Plain facts a backstory writer can use. Never invents anything.
+    Hints about his hidden truth (steal, bust...) only with spoilers on."""
     hints = []
     where = r["hometown"]
     if r["origin"] in config.places.countries:
@@ -44,7 +45,7 @@ def story_hints(r: dict, config: SportConfig) -> list[str]:
         hints.append(f"Left home ({where}) to play at {r['high_school']}"
                      + (" in high school." if config.draft else "."))
     hints += career_hints(r, config)
-    verdict, rank, true_rank = r["verdict"], r["rank"], r["true_rank"]
+    verdict, rank, true_rank = (r["verdict"] if spoilers else None), r["rank"], r["true_rank"]
     if verdict == "Steal":
         hints.append(f"Ranked #{rank}, but his real talent is closer to #{true_rank}: a hidden gem scouts missed.")
     elif verdict == "Underrated":
@@ -98,7 +99,7 @@ def career_hints(r: dict, config: SportConfig) -> list[str]:
     return hints
 
 
-def lore_record(r: dict, config: SportConfig) -> dict:
+def lore_record(r: dict, config: SportConfig, spoilers: bool = False) -> dict:
     keys = key_ratings(r, config)
     ordered = sorted(keys.items(), key=lambda kv: (-kv[1], kv[0]))
     return {
@@ -121,17 +122,19 @@ def lore_record(r: dict, config: SportConfig) -> dict:
                      "projection": r.get("projection") or None, "projected_pick": r.get("projected_pick"),
                      "state_rank": r["state_rank"],
                      "development": r["development"], "growth": r["growth"], "dev_trait": r["dev_trait"] or None,
-                     "hidden_truth": {"true_rank": r["true_rank"], "verdict": r["verdict"]}},
+                     **({"hidden_truth": {"true_rank": r["true_rank"], "verdict": r["verdict"]}}
+                        if spoilers else {})},
         "ratings": {"ovr": r["ovr"], "potential": r["potential"],
                     "strengths": [{"rating": k, "value": v} for k, v in ordered[:TOP_N]],
                     "weaknesses": [{"rating": k, "value": v} for k, v in ordered[::-1][:TOP_N]],
                     "all": r["ratings"],
                     **({"tendencies": r["tendencies"]} if r.get("tendencies") else {})},
-        "story_hints": story_hints(r, config),
+        "story_hints": story_hints(r, config, spoilers),
     }
 
 
-def lore_json(recruits: list[dict], config: SportConfig, seed: int, top: bool, requests: list[str]) -> dict:
+def lore_json(recruits: list[dict], config: SportConfig, seed: int, top: bool, requests: list[str],
+              spoilers: bool = False) -> dict:
     return {
         "class": {
             "sport": config.sport,
@@ -141,11 +144,12 @@ def lore_json(recruits: list[dict], config: SportConfig, seed: int, top: bool, r
             "mode": "top" if top else "realistic mix",
             "requests": requests,
             "made_on": date.today().isoformat(),
-            "note": "hidden_truth is what scouts don't know; use it for foreshadowing, not as public info."
+            "note": ("hidden_truth is what scouts don't know; use it for foreshadowing, not as public info."
+                     if spoilers else "No spoilers: how good each player really is stays hidden.")
                     + (" These are draft prospects: rank is the big board, stars are from high school."
                        if config.draft else " These are high school recruits."),
         },
-        "recruits": [lore_record(r, config) for r in recruits],
+        "recruits": [lore_record(r, config, spoilers) for r in recruits],
     }
 
 

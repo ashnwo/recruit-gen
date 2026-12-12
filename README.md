@@ -107,6 +107,7 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 | `--show 30` | Rows in the terminal table (`0` = none) |
 | `--no-json` | Skip the backstory file |
 | `--no-report` | Skip the class check |
+| `--spoilers` | Show how good each player REALLY is: `true_rank` and `verdict` in the CSV and table, `hidden_truth` and steal/bust hints in the JSON. Off by default so the seasons surprise you |
 
 `uv run python -m recruit_gen.cli --help` lists everything.
 
@@ -121,11 +122,11 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 - **Name:** from real birth records (boys born 2005-2010) and Census surnames, checked to fit his background. Heritage families get matching first names (Okafor, Diallo, Jean-Baptiste, Patel, Khan...). International players get names from their country.
 - **Position, archetype, second position.** Basketball lotteries lean toward guards and wings (about 1.5-2 centers per 14 picks).
 - **Body:** height and weight that fit the position (no undersized linemen), wingspan (basketball, about 6% longer than height, like real NBA players), 40-yard dash (football)
-- **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling). Ratings hang together: shooting ratings rise and fall as a group, speed and lateral quickness come from the same athleticism, and perimeter defense follows lateral quickness. The archetype label matches the ratings: a Stretch Big can shoot, a Point Forward can pass.
+- **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling). Basketball: starting OVR follows the draft board like real 2K rookies (#1 ~79, top 5 ~75-79, late 1st ~69-70, late 2nd ~66); polished players start a little above their slot, raw ones a little below. Potential is where the hidden truth lives, blurred on purpose: it leans toward the truth but doesn't give it away. Ratings hang together: shooting ratings rise and fall as a group, speed and lateral quickness come from the same athleticism, and perimeter defense follows lateral quickness. The archetype label matches the ratings: a Stretch Big can shoot, a Point Forward can pass.
 - **Tendencies (basketball):** 27 2K tendencies (Shot Three, Spot Up Shot Three, Drive Pull Up Three, Drive, Post Up, Crash, Roll Vs. Pop...), worked out from his ratings and archetype, in columns named `T: Shot Three` and so on right after the ratings. A player under 50 from three almost never shoots threes; a Stretch Big pops, a Rim Protector rolls. Without these, 2K gives new players generic tendencies.
 - **Development:** Early Bloomer / Steady Climber / Late Bloomer / Raw Project, and dev trait (football)
 - **Background:** hometown, state rank, ethnicity, high school (top recruits often go to national prep schools)
-- **The hidden truth:** `true_rank` and `verdict`. Scouts aren't perfect: some players are steals, some are busts. Early bloomers tend to be overrated and late bloomers underrated, and international players are harder to scout.
+- **The hidden truth:** `true_rank` and `verdict` (only with `--spoilers`). Scouts aren't perfect: some players are steals, some are busts. Early bloomers tend to be overrated and late bloomers underrated, and international players are harder to scout. In basketball it reaches the game only through potential.
 
 ## The checks that run every time
 
@@ -143,10 +144,11 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 For a separate Claude project that writes player backstories. Each recruit is grouped into
 `bio`, `body`, `career` (team, level, class year, age), `scouting` (including projected
 round and pick) and `ratings`, with his top 3 `strengths` and `weaknesses` and
-`story_hints` (plain facts like "Ranked #14, but his real talent is closer to #2",
-"Only a 3-star recruit in high school; now projected as a lottery pick. A big riser.",
-"Freshman at Houston, expected to be one-and-done."). The
-`hidden_truth` section is what scouts don't know: good for foreshadowing.
+`story_hints` (plain facts like "Only a 3-star recruit in high school; now projected as a
+lottery pick. A big riser." or "Freshman at Houston, expected to be one-and-done."), and
+`ratings.tendencies`. With `--spoilers`, it also gets a `hidden_truth` section and hints
+like "Ranked #14, but his real talent is closer to #2": good for foreshadowing, but it
+tells you who the steals and busts are.
 
 ---
 

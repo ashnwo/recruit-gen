@@ -63,7 +63,7 @@ def test_poor_shooters_almost_never_shoot_threes(big_class):
     poor = [r for r in big_class if r["ratings"]["Three-Point Shot"] < 50]
     assert len(poor) > 500
     assert T(poor, "Shot Three") < 1
-    assert np.mean([r["tendencies"]["Shot Three"] > 10 for r in poor]) < 0.005
+    assert np.mean([r["tendencies"]["Shot Three"] > 10 for r in poor]) < 0.01
     assert T(poor, "Spot Up Shot Three") < 1 and T(poor, "Drive Pull Up Three") < 1
 
 

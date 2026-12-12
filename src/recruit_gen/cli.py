@@ -72,14 +72,20 @@ def unused_columns(config: Optional[SportConfig]) -> set[str]:
     return drop
 
 
-def write_csv(recruits: list[dict], path: Path, config: Optional[SportConfig] = None) -> None:
+# Columns that tell you how good a player REALLY is. Left out unless you ask (--spoilers),
+# so the seasons can surprise you. Potential stays: it's what you type into 2K.
+SPOILER_COLUMNS = ("true_rank", "verdict")
+
+
+def write_csv(recruits: list[dict], path: Path, config: Optional[SportConfig] = None,
+              spoilers: bool = False) -> None:
     """One row per recruit. Columns follow the Recruit contract (minus ones the sport
     never uses); the ratings are spread out into one column each, in edit-screen order,
     then the tendencies (if the sport has them), named with a prefix like "T: Shot Three"
     because some tendencies share a name with a rating (Driving Layup)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    drop = unused_columns(config)
+    drop = unused_columns(config) | (set() if spoilers else set(SPOILER_COLUMNS))
     base = [f for f in Recruit.model_fields if f not in ("ratings", "tendencies") and f not in drop]
     attrs = list(recruits[0].get("ratings", {})) if recruits else []
     prefix = config.tendencies.prefix if config is not None and config.tendencies is not None else "T: "
@@ -114,7 +120,7 @@ def default_out(sport: str, count: int, seed: int, top: bool, custom: bool) -> P
     return Path.cwd() / "output" / ("_".join(parts) + ".csv")
 
 
-def summary_table(recruits: list[dict], show: int) -> str:
+def summary_table(recruits: list[dict], show: int, spoilers: bool = False) -> str:
     """A quick look at the class in the terminal (the CSV has everything)."""
     if show <= 0 or not recruits:
         return ""
@@ -123,7 +129,7 @@ def summary_table(recruits: list[dict], show: int) -> str:
     head = f"{'#':>4} {'*':>1}  " + (f"{'Proj':<9} " if draft else "")
     head += f"{'Name':<26} {'Pos':<5} {'Ht':>5} {'Wt':>4} {'OVR':>4} {'POT':>4}  "
     head += f"{'Team':<24} " if teams else f"{'Hometown':<24} "
-    lines = [head + "Verdict", "-" * (len(head) + 10)]
+    lines = [head + ("Verdict" if spoilers else ""), "-" * (len(head) + (10 if spoilers else 0))]
     short = {"Lottery": "Lottery", "1st round": "1st", "2nd round": "2nd", "Undrafted": "Undrafted"}
     for r in recruits[:show]:
         name = " ".join(x for x in (r["first_name"], r["last_name"], r["suffix"]) if x)
@@ -138,7 +144,7 @@ def summary_table(recruits: list[dict], show: int) -> str:
             row += f"{where[:24]:<24} "
         else:
             row += f"{r['hometown'][:24]:<24} "
-        lines.append(row + r["verdict"])
+        lines.append((row + r["verdict"]) if spoilers else row.rstrip())
     if len(recruits) > show:
         lines.append(f"... and {len(recruits) - show} more in the CSV")
     if draft:
@@ -206,6 +212,7 @@ def generate(
     show: int = typer.Option(15, help="Rows to print in the terminal (0 = none)."),
     json_out: bool = typer.Option(True, "--json/--no-json", help="Also save a JSON file for the backstory/lore workflow."),
     report: bool = typer.Option(True, "--report/--no-report", help="Print the class check vs. targets."),
+    spoilers: bool = typer.Option(False, "--spoilers/--no-spoilers", help="Show how good each player REALLY is (true rank, steal/bust verdict) in the CSV, table and JSON. Off by default so the seasons surprise you."),
     config: Optional[Path] = typer.Option(None, help="Use this sport config file instead."),
 ):
     """Generate a class of realistic fictional recruits as a CSV edit sheet."""
@@ -251,7 +258,7 @@ def generate(
         raise typer.Exit(1)
 
     recruits = result.recruits
-    write_csv(recruits, out, sport_config)
+    write_csv(recruits, out, sport_config, spoilers)
     old_rejects = rejects_path(out)
     if result.rejects:
         write_rejects(result.rejects, old_rejects)
@@ -261,9 +268,9 @@ def generate(
     json_path = out.with_suffix(".json")
     if json_out:
         requests = [f"{s.count} x {s.locks.describe()}" for s in specs]
-        write_json(lore_json(recruits, sport_config, seed, top, requests), json_path)
+        write_json(lore_json(recruits, sport_config, seed, top, requests, spoilers), json_path)
 
-    table = summary_table(recruits, show)
+    table = summary_table(recruits, show, spoilers)
     if table:
         typer.echo("\n" + table + "\n")
     if report:
