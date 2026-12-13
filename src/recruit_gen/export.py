@@ -96,6 +96,21 @@ def career_hints(r: dict, config: SportConfig) -> list[str]:
         hints.append(f"Already a pro, playing for {team} (age {r['age']}).")
     elif level:
         hints.append(f"Skipped college to play for {team} ({level}).")
+    # Age and build (public info, not a spoiler).
+    ae = config.age_effects
+    if ae is not None and r.get("age") is not None:
+        pos = config.positions[r["position"]]
+        from recruit_gen.ratings import frame
+        _, _, mean_w, sd_w = frame(pos)
+        wz = (r["weight"] - mean_w) / sd_w
+        if r["age"] <= 18:
+            hints.append(f"Young for the class at {r['age']}: one of the youngest prospects, with lots of room to grow.")
+        elif r["age"] >= 22:
+            hints.append(f"An older prospect at {r['age']}: more finished than most, with less room to grow.")
+        if wz < -1 and r["age"] <= 20:
+            hints.append("Still filling out: light for his height, with room to add strength.")
+        elif wz > 1 and r["age"] >= 21:
+            hints.append("Physically mature: already built like a pro.")
     # How much scouts have seen of him (public info, not a spoiler).
     tm = config.teams
     if tm is not None and team:

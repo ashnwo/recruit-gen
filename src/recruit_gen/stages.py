@@ -311,6 +311,11 @@ def talent(recruits: list[dict], rng, config: SportConfig) -> list[dict]:
         if vis is not None:
             error *= vis.error
             bias += vis.bias * t.scout_error
+        # Age (Piece 17): scouts lean toward older, more finished prospects; younger players
+        # tend to beat their draft slot.
+        ae = config.age_effects
+        if ae is not None and r.get("age") is not None:
+            bias += ae.scout_bias_per_year * (r["age"] - ae.pivot) * t.scout_error
         true_z = r["scout_z"] - bias + rng.normal(0, error)
         r["true_z"] = true_z
         r["true_rank"] = max(1, math.ceil(t.population * norm.sf(true_z)))

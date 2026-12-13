@@ -462,6 +462,18 @@ class TendenciesConfig(BaseModel):
     rules: dict[str, TendencyRule] = Field(min_length=1)  # in the game's edit-screen order
 
 
+# ---- growth by age (Piece 17) ----------------------------------------------------------
+class AgeEffects(BaseModel):
+    """At the same board slot, older prospects are more finished and younger ones have more
+    room to grow. All measured from `pivot` (a typical prospect's age)."""
+    pivot: float = 19.5
+    ovr_per_year: float = Field(default=0.0, ge=0)        # older = starts higher (OVR points)
+    potential_per_year: float = Field(default=0.0, ge=0)  # younger = more potential
+    scout_bias_per_year: float = 0.0     # in scouting errors: older = overrated (draft research)
+    frame_potential: float = Field(default=0.0, ge=0)     # potential per sd lighter than his
+                                                          # height suggests (still filling out)
+
+
 # ---- badges (Piece 15) ----------------------------------------------------------------
 class BadgeRule(BaseModel):
     """need: rating -> threshold for each tier (Bronze first). mode: all = every rating must
@@ -619,6 +631,7 @@ class SportConfig(BaseModel):
     archetypes: dict[str, ArchetypeConfig] = {}
     tendencies: Optional[TendenciesConfig] = None
     badges: Optional[BadgesConfig] = None
+    age_effects: Optional[AgeEffects] = None
     checks: Optional[ChecksConfig] = None
     position_groups: dict[str, list[str]] = {}   # words you can type for --position (guard, big...)
     dev_traits: Optional[DevTraitsConfig] = None

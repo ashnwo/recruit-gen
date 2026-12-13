@@ -145,6 +145,9 @@ def rate(r: dict, rng, config: SportConfig) -> None:
     if calibrated:
         # Polished players start a bit above their slot, raw ones a bit below.
         ready = rc.ready_points * (mean_gap(config) - r["gap"])
+        ae = config.age_effects
+        if ae is not None and r.get("age") is not None:
+            ready += ae.ovr_per_year * (r["age"] - ae.pivot)       # older = more finished
         target = ovr_target(r["rank"], config) + ready + rng.normal(0, rc.ovr_noise)
         lo, hi = -8.0, 10.0                    # OVR rises with current ability: bisect
         for _ in range(30):
@@ -163,6 +166,10 @@ def rate(r: dict, rng, config: SportConfig) -> None:
     p = rc.potential
     idx = p.truth_weight * true_t + (1 - p.truth_weight) * seen_t
     pot = p.center + p.per_sd * idx + rng.normal(0, p.noise)
+    ae = config.age_effects
+    if ae is not None and r.get("age") is not None:
+        pot -= ae.potential_per_year * (r["age"] - ae.pivot)         # younger = more room to grow
+        pot -= ae.frame_potential * min(max(wz, -2.0), 2.0)          # light for his height = filling out
     pot = int(round(min(max(pot, p.min), p.max)))
     r["potential"] = max(pot, min(r["ovr"] + 1, rc.max))     # ceiling is never below current
 

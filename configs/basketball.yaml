@@ -336,6 +336,22 @@ tendencies:
     "Roll Vs. Pop":            {from: {"Standing Dunk": 1, "Three-Point Shot": -1}, offset: 50, zero_at: 25, full_at: 75, max: 95}
     "Transition Spot Up Vs. Cut To Basket": {from: {"Three-Point Shot": 1, "Driving Dunk": -1}, offset: 50, zero_at: 25, full_at: 75}
 
+# Growth by age. At the same board slot, a 22-year-old senior is more finished and a
+# 19-year-old has more room to grow. You only enter Potential, so age shows up there:
+#   pivot               - a typical prospect's age; effects are measured from here
+#   ovr_per_year        - older = starts this many OVR points higher per year
+#   potential_per_year  - younger = this much more potential per year
+#   scout_bias_per_year - in scouting errors: scouts lean toward older, more finished
+#                         prospects, and younger players tend to beat their draft slot
+#   frame_potential     - potential per spread (sd) lighter than his height suggests:
+#                         still filling out (capped at 2 spreads either way)
+age_effects:
+  pivot: 19.5
+  ovr_per_year: 0.8
+  potential_per_year: 1.8
+  scout_bias_per_year: 0.12
+  frame_potential: 1.0
+
 # Starter badges. 2K doesn't give badges to players you create (your prospects came in
 # with 0-2); MyNBA may add some as they improve, but rookies start well behind real ones.
 #   rules        - 2K26 badge requirements (MyPLAYER builder, Operation Sports guide):
