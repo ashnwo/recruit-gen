@@ -6,6 +6,7 @@ from recruit_gen.models import SportConfig
 from recruit_gen.names import name_book, name_class
 from recruit_gen.tendencies import tendencies
 from recruit_gen.badges import badges
+from recruit_gen.medicals import medicals
 from recruit_gen.stages import (
     class_shape, origins, positions, archetypes, physicals, development,
     talent, backgrounds, ratings, names, careers, rank_within,
@@ -13,8 +14,8 @@ from recruit_gen.stages import (
 
 # Stages that build one player at a time (the clean-up check reuses these to
 # build a replacement player for a failed rank).
-PLAYER_STAGES = [positions, origins, archetypes, physicals, development, careers, talent, backgrounds,
-                 ratings, tendencies, badges]
+PLAYER_STAGES = [positions, origins, archetypes, physicals, development, careers, medicals, talent,
+                 backgrounds, ratings, tendencies, badges]
 
 
 def build_board(specs: list[Spec], seed: int, config: SportConfig, top: bool = False,

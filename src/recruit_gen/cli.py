@@ -21,7 +21,7 @@ from recruit_gen.export import lore_json, write_json
 from recruit_gen.locks import LockError, Spec, build_locks, check_request, read_spec_file
 from recruit_gen.models import Recruit, SportConfig
 from recruit_gen.pipeline import build_board
-from recruit_gen.report import class_report, format_report
+from recruit_gen.report import class_report, format_realism, format_report, realism_report
 from recruit_gen.stages import load_sport_config
 
 PACKAGE_DIR = Path(__file__).resolve().parent     # src/recruit_gen
@@ -63,6 +63,8 @@ def unused_columns(config: Optional[SportConfig]) -> set[str]:
         drop.add("forty")
     if config.badges is None:
         drop.add("badges")
+    if config.medicals is None:
+        drop.add("medical")
     if config.dev_traits is None:
         drop.add("dev_trait")
     if config.draft is None:
@@ -285,6 +287,9 @@ def generate(
         typer.echo("\n" + table + "\n")
     if report:
         typer.echo(format_report(class_report(recruits, sport_config, top, custom), len(recruits), custom) + "\n")
+        realism = format_realism(realism_report(recruits, sport_config), custom)
+        if realism:
+            typer.echo(realism + "\n")
     if sport_config.draft:
         bands = [b.label for b in sport_config.draft.projection]
         counts = {b: sum(r["projection"] == b for r in recruits) for b in bands}

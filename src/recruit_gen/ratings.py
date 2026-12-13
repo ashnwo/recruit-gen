@@ -158,6 +158,9 @@ def rate(r: dict, rng, config: SportConfig) -> None:
         current = true_t - r["gap"] + mean_gap(config)
 
     out = {attr: int(round(v)) for attr, v in build(current).items()}
+    if r.get("durability_hit") and config.medicals is not None:            # known injury history
+        attr = config.medicals.rating
+        out[attr] = int(min(max(out[attr] + r["durability_hit"], rc.min), rc.max))
     r["ratings"] = out
     r["ovr"] = int(round(ovr_of(out))) if sum(weights.values()) else rc.min
 

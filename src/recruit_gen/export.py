@@ -111,6 +111,10 @@ def career_hints(r: dict, config: SportConfig) -> list[str]:
             hints.append("Still filling out: light for his height, with room to add strength.")
         elif wz > 1 and r["age"] >= 21:
             hints.append("Physically mature: already built like a pro.")
+    # Medicals (public: teams see them).
+    if r.get("medical"):
+        hints.append(f"Medical history: {r['medical']}. Teams will look closely at his medicals; "
+                     "durability is a question.")
     # How much scouts have seen of him (public info, not a spoiler).
     tm = config.teams
     if tm is not None and team:

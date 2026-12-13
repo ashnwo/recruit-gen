@@ -352,6 +352,35 @@ age_effects:
   scout_bias_per_year: 0.12
   frame_potential: 1.0
 
+# Medical flags: a few prospects carry a known injury history. Teams see the medicals,
+# so it's public (a `medical` column and backstory hints), not a spoiler.
+#   rate          - share of prospects with a flag
+#   position_mult - x rate by position (big men: more foot and back trouble)
+#   tall          - [height in inches, x rate at or above it]: 7'1"+ bodies break down more
+#   rating        - the durability rating a flag lowers (2K's injury risk), so whether he
+#                   stays healthy plays out in your save
+#   when          - how long ago it happened
+#   injuries      - weight (how common), positions (x weight by position), durability
+#                   [worst, mildest] change, slide (scouting errors; below 0 = teams discount
+#                   him, so he slides down the board and can turn out a steal)
+medicals:
+  rate: 0.07
+  position_mult: {C: 1.6, PF: 1.2}
+  tall: [85, 1.4]
+  rating: "Overall Durability"
+  when: {"last season": 4, "two seasons ago": 3, "in high school": 2, "this season, still recovering": 1}
+  injuries:
+    "Torn ACL":                   {weight: 3, positions: {PG: 1.2, SG: 1.2, SF: 1.1}, durability: [-18, -10], slide: -0.3}
+    "Meniscus surgery":           {weight: 3, durability: [-10, -5], slide: -0.1}
+    "Navicular stress fracture":  {weight: 2, positions: {C: 2.5, PF: 1.8, PG: 0.4, SG: 0.4}, durability: [-20, -12], slide: -0.35}
+    "Foot stress fracture":       {weight: 3, positions: {C: 2.0, PF: 1.5}, durability: [-14, -8], slide: -0.2}
+    "Back surgery":               {weight: 1.5, positions: {C: 1.8, PF: 1.4}, durability: [-16, -9], slide: -0.3}
+    "Chronic ankle sprains":      {weight: 3, positions: {PG: 1.3, SG: 1.3}, durability: [-9, -4], slide: -0.05}
+    "Shoulder surgery":           {weight: 2, durability: [-10, -5], slide: -0.1}
+    "Recurring hamstring strains": {weight: 2, positions: {PG: 1.3, SG: 1.3, SF: 1.2}, durability: [-8, -4], slide: -0.05}
+    "Broken wrist":               {weight: 2, durability: [-5, -2], slide: 0.0}
+    "Concussion history":         {weight: 1, durability: [-8, -4], slide: -0.1}
+
 # Starter badges. 2K doesn't give badges to players you create (your prospects came in
 # with 0-2); MyNBA may add some as they improve, but rookies start well behind real ones.
 #   rules        - 2K26 badge requirements (MyPLAYER builder, Operation Sports guide):
@@ -423,6 +452,34 @@ badges:
     "Brick Wall":         {need: {"Strength": [72, 83, 91, 95, 99]}, height: [77, 88], weight: 0.5}
     "Pogo Stick":         {need: {"Vertical": [63, 70, 77, 83, 88]}, height: [76, 88], weight: 0.35}
     "Slippery Off-Ball":  {need: {"Speed": [57, 73, 85, 92, 99], "Agility": [57, 65, 77, 88, 96]}, height: [69, 81], weight: 0.35}
+
+# Realism check, printed after each class (with the class check) so you can look before
+# you build. Compares the draftable players (ranks_up_to) with real drafts. Ranges are
+# set so a healthy class trips each one only about 1-3% of the time (measured over 400
+# classes); groups smaller than min_players are skipped.
+#   ovr_by_rank      - average OVR by pick range (real 2K rookies: top 5 ~74-80, late 1st ~68-72)
+#   averages         - rating averages by position
+#   shares           - share of players meeting one condition (positions: only these)
+#   wingspan_average - average wingspan minus height (real NBA: ~6% of height, ~4.5 in)
+#   top_max          - most players of a position that's normal in the top N (5 lottery
+#                      centers is too many)
+realism:
+  ranks_up_to: 60
+  min_players: 4
+  ovr_by_rank:
+    - {ranks: [1, 5], ovr: [74, 80]}
+    - {ranks: [6, 14], ovr: [71, 76]}
+    - {ranks: [15, 30], ovr: [68, 72]}
+    - {ranks: [31, 60], ovr: [65.5, 68.5]}
+  averages:
+    "Three-Point Shot": {PG: [58, 71], SG: [69, 83], SF: [65, 81], PF: [47, 67], C: [28, 58]}
+  shares:
+    - {label: "Bigs who can't shoot (PF/C under 50 from three)", positions: [PF, C], rating: "Three-Point Shot", below: 50, range: [0.25, 0.85]}
+    - {label: "Elite shooters (80+ from three)", rating: "Three-Point Shot", at_least: 80, range: [0.06, 0.30]}
+    - {label: "7-footers", height_at_least: 84, range: [0, 0.16]}
+    - {label: "Freak wingspans (+9 in or more)", wingspan_extra_at_least: 9, range: [0, 0.09]}
+  wingspan_average: [3.8, 5.5]
+  top_max: {ranks: 14, max: {C: 4}}
 
 # Clean-up check (last stage). Every player must pass the Recruit contract AND these
 # realism rules. A player who fails is written to <class>_rejects.csv with the reason

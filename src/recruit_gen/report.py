@@ -128,3 +128,81 @@ def format_report(report: dict[str, list[Line]], n: int, custom: bool) -> str:
     elif not custom:
         lines.append("  Everything is within normal random variation.")
     return "\n".join(lines)
+
+
+# ---- realism report (Piece 19) ---------------------------------------------------------
+@dataclass
+class Check:
+    label: str
+    value: float
+    low: float | None
+    high: float | None
+    kind: str = "number"                # number / share / count
+
+    @property
+    def off(self) -> bool:
+        return (self.low is not None and self.value < self.low) or (self.high is not None and self.value > self.high)
+
+    def text(self) -> str:
+        fmt = {"share": lambda v: f"{v:.0%}", "count": lambda v: f"{v:.0f}"}.get(self.kind, lambda v: f"{v:.1f}")
+        if self.low is not None and self.high is not None:
+            normal = f"{fmt(self.low)}-{fmt(self.high)}"
+        else:
+            normal = f"up to {fmt(self.high)}" if self.high is not None else f"at least {fmt(self.low)}"
+        return f"{self.label}: {fmt(self.value)} (normal {normal})" + ("  <- !" if self.off else "")
+
+
+def realism_report(recruits: list[dict], config: SportConfig) -> list[Check]:
+    """Compare the class with real drafts: OVR by pick range, ratings by position,
+    shares (bigs who can't shoot, 7-footers...), wingspans, positions at the top.
+    Only draftable players (ranks_up_to) count, and small groups are skipped."""
+    rz = config.realism
+    if rz is None:
+        return []
+    pool = [r for r in recruits if r["rank"] <= rz.ranks_up_to]
+    out: list[Check] = []
+    for band in rz.ovr_by_rank:
+        g = [r["ovr"] for r in pool if band.ranks[0] <= r["rank"] <= band.ranks[1]]
+        if len(g) >= min(rz.min_players, band.ranks[1] - band.ranks[0] + 1):
+            out.append(Check(f"OVR, picks {band.ranks[0]}-{band.ranks[1]}", sum(g) / len(g), *band.ovr))
+    for attr, by_pos in rz.averages.items():
+        for pos, (lo, hi) in by_pos.items():
+            g = [r["ratings"][attr] for r in pool if r["position"] == pos]
+            if len(g) >= rz.min_players:
+                out.append(Check(f"{attr}, {pos} average", sum(g) / len(g), lo, hi))
+    for chk in rz.shares:
+        g = [r for r in pool if not chk.positions or r["position"] in chk.positions]
+        if len(g) < rz.min_players:
+            continue
+        if chk.rating is not None:
+            hit = [(r["ratings"][chk.rating] < chk.below) if chk.below is not None
+                   else (r["ratings"][chk.rating] >= chk.at_least) for r in g]
+        elif chk.height_at_least is not None:
+            hit = [r["height"] >= chk.height_at_least for r in g]
+        else:
+            hit = [r.get("wingspan") is not None and r["wingspan"] - r["height"] >= chk.wingspan_extra_at_least for r in g]
+        out.append(Check(chk.label, sum(hit) / len(g), *chk.range, kind="share"))
+    spans = [r["wingspan"] - r["height"] for r in pool if r.get("wingspan") is not None]
+    if rz.wingspan_average is not None and len(spans) >= rz.min_players:
+        out.append(Check("Wingspan minus height, average (in)", sum(spans) / len(spans), *rz.wingspan_average))
+    if rz.top_max is not None and sum(r["rank"] <= rz.top_max.ranks for r in pool) >= rz.top_max.ranks:
+        for pos, most in rz.top_max.max.items():
+            n = sum(r["position"] == pos for r in pool if r["rank"] <= rz.top_max.ranks)
+            out.append(Check(f"{pos}s in the top {rz.top_max.ranks}", n, None, most, kind="count"))
+    return out
+
+
+def format_realism(checks: list[Check], custom: bool) -> str:
+    if not checks:
+        return ""
+    lines = ["Realism check vs. real drafts (draftable players only)"]
+    lines += [f"  {c.text()}" for c in checks]
+    off = [c.label for c in checks if c.off]
+    if off:
+        note = (" Custom requests often land outside normal ranges; that's expected." if custom else
+                " Look at these before you build the class. A healthy class trips one now and then;"
+                " if it keeps happening, a setting is probably off.")
+        lines.append(f"  Outside normal range: {', '.join(off)}." + note)
+    else:
+        lines.append("  Everything looks like a real draft class.")
+    return "\n".join(lines)

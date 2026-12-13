@@ -316,6 +316,8 @@ def talent(recruits: list[dict], rng, config: SportConfig) -> list[dict]:
         ae = config.age_effects
         if ae is not None and r.get("age") is not None:
             bias += ae.scout_bias_per_year * (r["age"] - ae.pivot) * t.scout_error
+        # Medicals (Piece 18): teams discount a known injury history, so he slides a bit.
+        bias += r.get("medical_slide", 0.0) * t.scout_error
         true_z = r["scout_z"] - bias + rng.normal(0, error)
         r["true_z"] = true_z
         r["true_rank"] = max(1, math.ceil(t.population * norm.sf(true_z)))

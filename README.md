@@ -106,7 +106,7 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 | `--out path/file.csv` | Save somewhere else |
 | `--show 30` | Rows in the terminal table (`0` = none) |
 | `--no-json` | Skip the backstory file |
-| `--no-report` | Skip the class check |
+| `--no-report` | Skip the class check and realism check |
 | `--spoilers` | Show how good each player REALLY is: `true_rank` and `verdict` in the CSV and table, `hidden_truth` and steal/bust hints in the JSON. Off by default so the seasons surprise you |
 
 `uv run python -m recruit_gen.cli --help` lists everything.
@@ -124,6 +124,7 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
 - **Body:** height and weight that fit the position (no undersized linemen), wingspan (basketball, about 6% longer than height, like real NBA players), 40-yard dash (football)
 - **Ratings:** every in-game attribute in edit-screen order, plus OVR and potential (his ceiling). Basketball: starting OVR follows the draft board like real 2K rookies (#1 ~79, top 5 ~75-79, late 1st ~69-70, late 2nd ~66); polished players start a little above their slot, raw ones a little below. Potential is where the hidden truth lives, blurred on purpose: it leans toward the truth but doesn't give it away. Age matters too: at the same slot, a 22-year-old senior starts ~2 OVR higher with ~5 less potential than a 19-year-old, and players still filling out (light for their height) get a little more potential. Ratings hang together: shooting ratings rise and fall as a group, speed and lateral quickness come from the same athleticism, and perimeter defense follows lateral quickness. The archetype label matches the ratings: a Stretch Big can shoot, a Point Forward can pass.
 - **Tendencies (basketball):** 27 2K tendencies (Shot Three, Spot Up Shot Three, Drive Pull Up Three, Drive, Post Up, Crash, Roll Vs. Pop...), worked out from his ratings and archetype, in columns named `T: Shot Three` and so on right after the ratings. A player under 50 from three almost never shoots threes; a Stretch Big pops, a Rim Protector rolls. Without these, 2K gives new players generic tendencies.
+- **Medicals (basketball):** about 8% of prospects carry a known injury history (more often big men and 7'1"+ players; bigs lean toward foot and back trouble, guards toward knees, ankles and hamstrings), shown in a `medical` column like `Navicular stress fracture (last season)`. It lowers his Overall Durability (2K's injury risk), and teams slide him a little on the board. Teams see the medicals, so it isn't a spoiler.
 - **Starter badges (basketball):** 2K doesn't give badges to players you create. Each player gets a small set his ratings earn (2K26 requirements, one tier below what he reaches, Bronze to Gold), best first, in one column at the end: `Deadeye (Silver); Set Shot Specialist (Bronze)`. How many follows the board: ~4-8 in the lottery, ~2-3 late in the 1st, ~1 late in the 2nd. Generational prospects (80+ OVR) get ~10 with their top two at Gold.
 - **Development:** Early Bloomer / Steady Climber / Late Bloomer / Raw Project, and dev trait (football)
 - **Background:** hometown, state rank, ethnicity, high school (top recruits often go to national prep schools)
@@ -139,6 +140,11 @@ uv run python -m recruit_gen.cli --sport football --spec-file examples/football_
    get extra room for bad luck (a 20-player class stops at 6 failures, not 2).
 2. **Class check.** Compares the class's ethnicity, positions, stars (basketball: projected
    round) and international share to what your settings promise. A `!` means a difference bigger than chance explains.
+3. **Realism check (basketball).** Compares the draftable players (top 60) with real drafts:
+   average OVR by pick range, three-point rating by position, bigs who can't shoot, elite
+   shooters, 7-footers, wingspans, centers in the lottery. Anything outside the normal range
+   gets `<- !`, so you can look before you build. A healthy class trips one now and then
+   (each check about 1-3% of the time); if it keeps happening, a setting is probably off.
 
 ## The JSON file (for backstories)
 
@@ -159,7 +165,7 @@ Everything realistic about the players lives in settings files, not in the code:
 
 | File | What's in it |
 |---|---|
-| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts, role changes and tendency nudges), `tendencies` (how each one is worked out from ratings; delete rows you don't want to type in), `badges` (requirements, how many by OVR, the generational bonus), `age_effects` (growth by age), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
+| `configs/basketball.yaml` | Positions (share, height, weight, ethnicity, roles, archetypes, elite tilt), talent and star bands, where players come from, prep schools, development, ratings (with `links` between ratings), archetypes (rating bonuses, body shifts, role changes and tendency nudges), `tendencies` (how each one is worked out from ratings; delete rows you don't want to type in), `badges` (requirements, how many by OVR, the generational bonus), `age_effects` (growth by age), `medicals` (injury flags), `realism` (normal ranges for the realism check), size limits and archetype `signature` ratings, plus `draft` (projected rounds) and `teams` (paths, real college lists by tier, class years, pro teams, overseas clubs) |
 | `configs/football.yaml` | Same format for football, plus `ages` (no draft or teams: they're recruits) |
 | `configs/shared/places.yaml` | States, countries, hometowns, ethnicity nudges by state, high school name patterns |
 | `configs/shared/names/names.yaml` | Name rules, creative-name styling, nicknames, suffixes, heritage lists, international name pools, famous names to avoid |
@@ -183,14 +189,14 @@ src/recruit_gen/
   cli.py        command line, question mode, output files
   pipeline.py   runs the stages in order: build_board / build_class / run_pipeline
   stages.py     class shape -> positions -> origins -> archetypes -> physicals ->
-                development -> careers (team, class year, age) -> talent (+ draft board)
+                development -> careers (team, class year, age) -> medicals -> talent (+ draft board)
                 -> backgrounds -> ratings -> tendencies -> badges -> names
   locks.py      custom requests: parsing, the joint table, request checks
   names.py      name engine         ratings.py   ratings, OVR, potential
-  checks.py     clean-up check      report.py    class check vs. targets
+  checks.py     clean-up check      report.py    class check vs. targets + realism check
   export.py     JSON lore file      models.py    every setting and the Recruit contract
   sampling.py   weighted draws      tendencies.py  2K tendencies from ratings
-  badges.py     starter badges from ratings
+  badges.py     starter badges from ratings     medicals.py  injury flags
   test/         the tests (uv run pytest)
 ```
 

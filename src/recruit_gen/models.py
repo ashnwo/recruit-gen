@@ -45,6 +45,7 @@ class Recruit(BaseModel):
     dev_trait: str = ""                  # Normal / Impact / Star / Elite (sports that use them)
     development: str                     # Early Bloomer / Steady Climber / Late Bloomer / Raw Project
     growth: str                          # Low / Medium / High / Very High
+    medical: str = ""                    # injury history teams know about ("" = clean)
     height: int = Field(ge=60, le=96)    # inches; outside 5'0"-8'0" = something broke
     height_ft: str                       # same height written like 6'5"
     weight: int = Field(ge=100, le=400)  # lbs; outside this = something broke
@@ -462,6 +463,77 @@ class TendenciesConfig(BaseModel):
     rules: dict[str, TendencyRule] = Field(min_length=1)  # in the game's edit-screen order
 
 
+# ---- realism report (Piece 19) ------------------------------------------------------------
+class OvrBand(BaseModel):
+    ranks: tuple[int, int]
+    ovr: tuple[float, float]             # normal range for the band's average OVR
+
+
+class ShareCheck(BaseModel):
+    """Share of players meeting ONE condition, among `positions` (all if empty)."""
+    label: str
+    range: tuple[float, float]
+    positions: list[str] = []
+    rating: Optional[str] = None
+    below: Optional[float] = None        # rating < below
+    at_least: Optional[float] = None     # rating >= at_least
+    height_at_least: Optional[int] = None
+    wingspan_extra_at_least: Optional[float] = None   # wingspan - height
+
+    @model_validator(mode="after")
+    def one_condition(self):
+        conds = [self.rating is not None and (self.below is not None) != (self.at_least is not None),
+                 self.height_at_least is not None, self.wingspan_extra_at_least is not None]
+        if sum(conds) != 1 or (self.rating is None and (self.below is not None or self.at_least is not None)):
+            raise ValueError(f"realism check '{self.label}' needs exactly one condition "
+                             "(rating + below/at_least, height_at_least, or wingspan_extra_at_least)")
+        return self
+
+
+class TopMax(BaseModel):
+    ranks: int                           # the top N of the board (14 = the lottery)
+    max: dict[str, int]                  # position -> most that's normal
+
+
+class RealismConfig(BaseModel):
+    """Checks against real drafts, printed after each class so you can look before you
+    build. Ranges are set so a healthy class rarely trips one (about 1-3% each)."""
+    ranks_up_to: int = Field(default=60, ge=1)        # only check the draftable players
+    min_players: int = Field(default=4, ge=1)         # skip a group smaller than this
+    ovr_by_rank: list[OvrBand] = []
+    averages: dict[str, dict[str, tuple[float, float]]] = {}   # rating -> position -> range
+    shares: list[ShareCheck] = []
+    wingspan_average: Optional[tuple[float, float]] = None     # average wingspan - height
+    top_max: Optional[TopMax] = None
+
+
+# ---- medicals (Piece 18) ------------------------------------------------------------------
+class Injury(BaseModel):
+    weight: Weight                                   # how common, among flagged players
+    positions: dict[str, Annotated[float, Field(ge=0)]] = {}   # position -> x weight (missing = 1)
+    durability: tuple[int, int]                      # durability change: [worst, mildest]
+    slide: float = 0.0                               # in scouting errors: teams discount him
+
+
+class MedicalsConfig(BaseModel):
+    """A few prospects carry a known injury history: lower durability, and teams slide them
+    a little on the board. Public information (teams see the medicals), not a spoiler."""
+    rate: Share                                      # share of prospects with a flag
+    position_mult: dict[str, Annotated[float, Field(ge=0)]] = {}   # bigs: more foot trouble
+    tall: Optional[tuple[int, float]] = None         # [height in inches, x rate at or above it]
+    rating: str                                      # the durability rating to lower
+    when: dict[str, Weight] = Field(min_length=1)    # "last season": 3, ...
+    injuries: dict[str, Injury] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def ranges_make_sense(self):
+        for name, inj in self.injuries.items():
+            lo, hi = inj.durability
+            if lo > hi or hi > 0:
+                raise ValueError(f"injury {name}: durability is [worst, mildest], both 0 or below")
+        return self
+
+
 # ---- growth by age (Piece 17) ----------------------------------------------------------
 class AgeEffects(BaseModel):
     """At the same board slot, older prospects are more finished and younger ones have more
@@ -632,6 +704,8 @@ class SportConfig(BaseModel):
     tendencies: Optional[TendenciesConfig] = None
     badges: Optional[BadgesConfig] = None
     age_effects: Optional[AgeEffects] = None
+    medicals: Optional[MedicalsConfig] = None
+    realism: Optional[RealismConfig] = None
     checks: Optional[ChecksConfig] = None
     position_groups: dict[str, list[str]] = {}   # words you can type for --position (guard, big...)
     dev_traits: Optional[DevTraitsConfig] = None
@@ -696,6 +770,23 @@ class SportConfig(BaseModel):
             else:
                 for name, arch in self.archetypes.items():
                     problems += [f"archetype {name} tendency '{x}' (no tendencies section)" for x in arch.tendencies]
+            if self.realism is not None:
+                rz = self.realism
+                for attr, by_pos in rz.averages.items():
+                    problems += [f"realism averages rating '{attr}'"] if attr not in a.order else []
+                    problems += [f"realism averages position '{p}'" for p in by_pos if p not in self.positions]
+                for chk in rz.shares:
+                    if chk.rating is not None and chk.rating not in a.order:
+                        problems.append(f"realism check '{chk.label}' rating '{chk.rating}'")
+                    problems += [f"realism check '{chk.label}' position '{p}'" for p in chk.positions if p not in self.positions]
+                if rz.top_max is not None:
+                    problems += [f"realism top_max position '{p}'" for p in rz.top_max.max if p not in self.positions]
+            if self.medicals is not None:
+                if self.medicals.rating not in a.order:
+                    problems.append(f"medicals rating '{self.medicals.rating}'")
+                problems += [f"medicals position '{p}'" for p in self.medicals.position_mult if p not in self.positions]
+                for iname, inj in self.medicals.injuries.items():
+                    problems += [f"injury {iname} position '{p}'" for p in inj.positions if p not in self.positions]
             if self.badges is not None:
                 for bname, rule in self.badges.rules.items():
                     problems += [f"badge {bname} rating '{x}'" for x in rule.need if x not in a.order]
